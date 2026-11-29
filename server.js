@@ -1687,6 +1687,21 @@ app.post('/api/chat', async (req, res) => {
     return res.status(400).json({ error: 'messages 必须是非空数组' });
   }
 
+  // 收信核对日志：直接看后端实际收到了多少条、末尾几条是什么
+  console.log('[inbox-check] 收到消息条数:', messages.length);
+  const tailPreview = messages.slice(-4).map((m, idx) => ({
+    idx: messages.length - 4 + idx,
+    role: m?.role,
+    text: String(
+      typeof m?.content === 'string'
+        ? m.content
+        : JSON.stringify(m?.content || '')
+    )
+      .replace(/\s+/g, ' ')
+      .slice(0, 45),
+  }));
+  console.log('[inbox-check] 末尾4条预览:', JSON.stringify(tailPreview));
+
   const rawModel = typeof model === 'string' ? model.trim() : '';
   const resolvedMaxTokens =
     typeof maxTokens === 'number' && maxTokens > 0
