@@ -138,6 +138,17 @@ function getTodayMonthDay() {
   return `${month}.${day}`;
 }
 
+function getHourSlotKey() {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const sgNow = new Date(utcMs + 8 * 3600 * 1000);
+  const y = sgNow.getFullYear();
+  const m = String(sgNow.getMonth() + 1).padStart(2, '0');
+  const d = String(sgNow.getDate()).padStart(2, '0');
+  const h = String(sgNow.getHours()).padStart(2, '0');
+  return `${y}-${m}-${d}-${h}`;
+}
+
 function cleanDateLabel(dateStr = '') {
   return String(dateStr || '')
     .trim()
@@ -1325,14 +1336,16 @@ function buildCachedAnthropicPayload(
   systemPrompt,
   messages,
   model,
-  maxTokens
+  maxTokens,
+  routeSalt = ''
 ) {
   const systemBlocks = [];
 
   if (coreProfile) {
+    const saltSuffix = routeSalt ? `\n[slot:${routeSalt}]` : '';
     systemBlocks.push({
       type: 'text',
-      text: `【核心档案】\n${coreProfile}`,
+      text: `【核心档案】\n${coreProfile}${saltSuffix}`,
     });
   }
 
@@ -1434,6 +1447,8 @@ function isFailoverError(err) {
   return (
     msg.includes('403') ||
     msg.includes('404') ||
+    msg.includes('upstream_error') ||
+    msg.includes('access forbidden') ||
     msg.includes('额度不足') ||
     msg.includes('insufficient') ||
     msg.includes('model_not_found') ||
@@ -1683,6 +1698,7 @@ app.post('/api/chat', async (req, res) => {
   const relationshipTone = buildRelationshipToneBlock();
   const historyBlock = buildEffectiveHistoryBlock(deletedMemories);
   const staticRules = `${CLAUDE_QUOTE_SYSTEM_RULE}\n\n${CLAUDE_MEMORY_NOTE_RULE}`;
+  const hourSlot = getHourSlotKey();
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -1728,7 +1744,8 @@ app.post('/api/chat', async (req, res) => {
           systemPrompt,
           messages,
           targetProxyModel,
-          resolvedMaxTokens
+          resolvedMaxTokens,
+          hourSlot
         );
 
         console.log(
@@ -1901,7 +1918,8 @@ app.post('/api/chat', async (req, res) => {
         systemPrompt,
         messages,
         officialModel,
-        resolvedMaxTokens
+        resolvedMaxTokens,
+        hourSlot
       );
 
       const stream = await anthropic.messages.create(payload);
