@@ -1326,7 +1326,7 @@ console.log(
   anthropic ? '已启用(claude-opus-4-6)' : '未配置'
 );
 
-// 缓存断点排布：精简后的稳定前缀控制在缓存安全线内，尽量整段命中 cache_read
+// 去掉 cache_control 断点，避免上游中转站命中旧缓存前缀后漏看中间/尾部消息
 function buildCachedAnthropicPayload(
   coreProfile,
   relationshipTone,
@@ -1377,13 +1377,6 @@ function buildCachedAnthropicPayload(
     });
   }
 
-  if (systemBlocks.length > 0) {
-    systemBlocks[systemBlocks.length - 1] = {
-      ...systemBlocks[systemBlocks.length - 1],
-      cache_control: { type: 'ephemeral' },
-    };
-  }
-
   if (systemPrompt) {
     systemBlocks.push({
       type: 'text',
@@ -1391,7 +1384,7 @@ function buildCachedAnthropicPayload(
     });
   }
 
-  const cleanMessages = messages
+  const formattedMessages = messages
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
     .map((m) => ({
       role: m.role,
@@ -1402,32 +1395,6 @@ function buildCachedAnthropicPayload(
         ? m.content.length > 0
         : Boolean(String(m.content || '').trim())
     );
-
-  const formattedMessages = cleanMessages.map((msg, idx) => {
-    if (cleanMessages.length >= 3 && idx === cleanMessages.length - 2) {
-      if (typeof msg.content === 'string') {
-        return {
-          role: msg.role,
-          content: [
-            {
-              type: 'text',
-              text: msg.content,
-              cache_control: { type: 'ephemeral' },
-            },
-          ],
-        };
-      }
-      if (Array.isArray(msg.content) && msg.content.length > 0) {
-        const cloned = [...msg.content];
-        cloned[cloned.length - 1] = {
-          ...cloned[cloned.length - 1],
-          cache_control: { type: 'ephemeral' },
-        };
-        return { role: msg.role, content: cloned };
-      }
-    }
-    return msg;
-  });
 
   return {
     model,
@@ -1686,21 +1653,6 @@ app.post('/api/chat', async (req, res) => {
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ error: 'messages 必须是非空数组' });
   }
-
-  // 收信核对日志：直接看后端实际收到了多少条、末尾几条是什么
-  console.log('[inbox-check] 收到消息条数:', messages.length);
-  const tailPreview = messages.slice(-4).map((m, idx) => ({
-    idx: messages.length - 4 + idx,
-    role: m?.role,
-    text: String(
-      typeof m?.content === 'string'
-        ? m.content
-        : JSON.stringify(m?.content || '')
-    )
-      .replace(/\s+/g, ' ')
-      .slice(0, 45),
-  }));
-  console.log('[inbox-check] 末尾4条预览:', JSON.stringify(tailPreview));
 
   const rawModel = typeof model === 'string' ? model.trim() : '';
   const resolvedMaxTokens =
