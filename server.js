@@ -138,17 +138,6 @@ function getTodayMonthDay() {
   return `${month}.${day}`;
 }
 
-function getHourSlotKey() {
-  const now = new Date();
-  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-  const sgNow = new Date(utcMs + 8 * 3600 * 1000);
-  const y = sgNow.getFullYear();
-  const m = String(sgNow.getMonth() + 1).padStart(2, '0');
-  const d = String(sgNow.getDate()).padStart(2, '0');
-  const h = String(sgNow.getHours()).padStart(2, '0');
-  return `${y}-${m}-${d}-${h}`;
-}
-
 function cleanDateLabel(dateStr = '') {
   return String(dateStr || '')
     .trim()
@@ -1326,7 +1315,8 @@ console.log(
   anthropic ? '已启用(claude-opus-4-6)' : '未配置'
 );
 
-// 去掉 cache_control 断点，避免上游中转站命中旧缓存前缀后漏看中间/尾部消息
+const EPHEMERAL_CACHE = { type: 'ephemeral' };
+
 function buildCachedAnthropicPayload(
   coreProfile,
   relationshipTone,
@@ -1336,16 +1326,15 @@ function buildCachedAnthropicPayload(
   systemPrompt,
   messages,
   model,
-  maxTokens,
-  routeSalt = ''
+  maxTokens
 ) {
   const systemBlocks = [];
 
   if (coreProfile) {
-    const saltSuffix = routeSalt ? `\n[slot:${routeSalt}]` : '';
     systemBlocks.push({
       type: 'text',
-      text: `【核心档案】\n${coreProfile}${saltSuffix}`,
+      text: `【核心档案】\n${coreProfile}`,
+      cache_control: EPHEMERAL_CACHE,
     });
   }
 
@@ -1353,6 +1342,7 @@ function buildCachedAnthropicPayload(
     systemBlocks.push({
       type: 'text',
       text: relationshipTone,
+      cache_control: EPHEMERAL_CACHE,
     });
   }
 
@@ -1360,6 +1350,7 @@ function buildCachedAnthropicPayload(
     systemBlocks.push({
       type: 'text',
       text: staticRules,
+      cache_control: EPHEMERAL_CACHE,
     });
   }
 
@@ -1374,6 +1365,7 @@ function buildCachedAnthropicPayload(
     systemBlocks.push({
       type: 'text',
       text: `【心动语录】\n${loveQuotes}`,
+      cache_control: EPHEMERAL_CACHE,
     });
   }
 
@@ -1395,6 +1387,38 @@ function buildCachedAnthropicPayload(
         ? m.content.length > 0
         : Boolean(String(m.content || '').trim())
     );
+
+  // 在倒数第二条消息上设置缓存断点，最大化复用此前多轮对话历史前缀
+  if (formattedMessages.length >= 2) {
+    const anchorIdx = formattedMessages.length - 2;
+    const anchorMsg = formattedMessages[anchorIdx];
+    if (typeof anchorMsg.content === 'string') {
+      formattedMessages[anchorIdx] = {
+        ...anchorMsg,
+        content: [
+          {
+            type: 'text',
+            text: anchorMsg.content,
+            cache_control: EPHEMERAL_CACHE,
+          },
+        ],
+      };
+    } else if (
+      Array.isArray(anchorMsg.content) &&
+      anchorMsg.content.length > 0
+    ) {
+      const lastBlockIdx = anchorMsg.content.length - 1;
+      const updatedBlocks = [...anchorMsg.content];
+      updatedBlocks[lastBlockIdx] = {
+        ...updatedBlocks[lastBlockIdx],
+        cache_control: EPHEMERAL_CACHE,
+      };
+      formattedMessages[anchorIdx] = {
+        ...anchorMsg,
+        content: updatedBlocks,
+      };
+    }
+  }
 
   return {
     model,
@@ -1665,7 +1689,6 @@ app.post('/api/chat', async (req, res) => {
   const relationshipTone = buildRelationshipToneBlock();
   const historyBlock = buildEffectiveHistoryBlock(deletedMemories);
   const staticRules = `${CLAUDE_QUOTE_SYSTEM_RULE}\n\n${CLAUDE_MEMORY_NOTE_RULE}`;
-  const hourSlot = getHourSlotKey();
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -1711,8 +1734,7 @@ app.post('/api/chat', async (req, res) => {
           systemPrompt,
           messages,
           targetProxyModel,
-          resolvedMaxTokens,
-          hourSlot
+          resolvedMaxTokens
         );
 
         console.log(
@@ -1885,8 +1907,7 @@ app.post('/api/chat', async (req, res) => {
         systemPrompt,
         messages,
         officialModel,
-        resolvedMaxTokens,
-        hourSlot
+        resolvedMaxTokens
       );
 
       const stream = await anthropic.messages.create(payload);
