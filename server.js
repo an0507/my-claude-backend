@@ -138,6 +138,26 @@ function getTodayMonthDay() {
   return `${month}.${day}`;
 }
 
+function getYesterdayMonthDay() {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const sgYesterday = new Date(utcMs + 8 * 3600 * 1000 - 24 * 3600 * 1000);
+  const month = sgYesterday.getMonth() + 1;
+  const day = String(sgYesterday.getDate()).padStart(2, '0');
+  return `${month}.${day}`;
+}
+
+function getRecentMonthDayLabels(daysBack = 14) {
+  const labels = [];
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  for (let offset = 1; offset <= daysBack; offset += 1) {
+    const d = new Date(utcMs + 8 * 3600 * 1000 - offset * 24 * 3600 * 1000);
+    labels.push(`${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`);
+  }
+  return labels;
+}
+
 function cleanDateLabel(dateStr = '') {
   return String(dateStr || '')
     .trim()
@@ -349,6 +369,128 @@ function replaceSectionContent(existingText, headerTag, rawSectionContent) {
     bounds,
     cleanBody ? cleanBody.split('\n') : []
   );
+}
+
+// 常驻仅保留“前一天”（若前一天无记录则回退到最近有语录的一天）以及“今天”的条目
+function buildInlineLoveQuotesText(fullText = '') {
+  const normalized = String(fullText || '')
+    .replace(/\r\n/g, '\n')
+    .trim();
+  if (!normalized) return '';
+
+  const todayLabel = getTodayMonthDay();
+  const yesterdayLabel = getYesterdayMonthDay();
+  const fallbackLabels = getRecentMonthDayLabels(14);
+  const sections = normalized.split(/\n(?=【[^】]+】)/);
+
+  const pickedSections = sections
+    .map((sec) => {
+      const lines = sec.split('\n');
+      const header = lines[0] || '';
+      const targetDates = new Set([todayLabel, yesterdayLabel]);
+
+      const hasYesterday = lines.some(
+        (l) => isDateHeaderLine(l) && cleanDateLabel(l) === yesterdayLabel
+      );
+      if (!hasYesterday) {
+        for (const cand of fallbackLabels) {
+          if (
+            lines.some(
+              (l) => isDateHeaderLine(l) && cleanDateLabel(l) === cand
+            )
+          ) {
+            targetDates.add(cand);
+            break;
+          }
+        }
+      }
+
+      let keepCurrentDate = false;
+      const keptLines = [];
+      for (const line of lines.slice(1)) {
+        const trimmed = line.trim();
+        if (isDateHeaderLine(trimmed)) {
+          keepCurrentDate = targetDates.has(cleanDateLabel(trimmed));
+          if (keepCurrentDate) {
+            keptLines.push(trimmed);
+          }
+          continue;
+        }
+        if (keepCurrentDate && trimmed) {
+          keptLines.push(line);
+        }
+      }
+
+      if (keptLines.length === 0) return '';
+      return `${header}\n${keptLines.join('\n')}`;
+    })
+    .filter(Boolean);
+
+  return pickedSections.join('\n\n').trim();
+}
+
+// 按日期或关键词从完整 love-quotes.txt 中检索语录或长对话片段
+function searchLoveQuotesText(queryStr = '', maxSnippets = 5) {
+  const fullText = readLoveQuotesText();
+  if (!fullText) {
+    return '【心动语录检索结果】当前心动语录为空。';
+  }
+
+  const rawQuery = String(queryStr || '').trim();
+  const blocks = fullText
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  if (blocks.length === 0) {
+    return '【心动语录检索结果】未找到可用条目。';
+  }
+
+  const terms = rawQuery
+    .split(/[,，、|/|\s]+/)
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (!rawQuery || terms.length === 0) {
+    const tail = blocks.slice(-maxSnippets);
+    return `【心动语录检索结果（最近 ${tail.length} 段）】\n\n${tail.join(
+      '\n\n'
+    )}`;
+  }
+
+  const scored = blocks
+    .map((block, idx) => {
+      const lower = block.toLowerCase();
+      let score = 0;
+      for (const term of terms) {
+        if (lower.includes(term)) {
+          score += /^\d{1,2}\.\d{1,2}$/.test(term) ? 6 : 3;
+        }
+      }
+      return { block, idx, score };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return b.idx - a.idx;
+    });
+
+  if (scored.length === 0) {
+    return `【心动语录检索结果（查询：${rawQuery}）】未找到匹配的心动语录或段落。`;
+  }
+
+  const picked = scored.slice(0, maxSnippets).sort((a, b) => a.idx - b.idx);
+  const body = picked
+    .map((item) => {
+      const trimmed =
+        item.block.length > 1600
+          ? `${item.block.slice(0, 1600)}\n...(该段较长已截断)`
+          : item.block;
+      return `--- 语录片段 #${item.idx + 1} ---\n${trimmed}`;
+    })
+    .join('\n\n');
+
+  return `【心动语录检索结果（查询：${rawQuery}，命中 ${scored.length} 段）】\n\n${body}`;
 }
 
 // 提取克劳德想写入/修改/删除/重写【顾青心动语录】的指令
@@ -755,7 +897,7 @@ async function runClaudeMemoryActions(actions = []) {
   return logs;
 }
 
-// 剥离语录与记忆条控制标记，避免把指令直接吐给用户
+// 剥离语录、检索与记忆条控制标记，避免把指令直接吐给用户
 function stripControlTokens(rawText = '') {
   return String(rawText || '')
     .replace(
@@ -763,8 +905,12 @@ function stripControlTokens(rawText = '') {
       ''
     )
     .replace(/\[\[\s*(?:记|改|删|重写)顾青语录(?:\|[^\]]*)?$/gi, '')
+    .replace(/\[\[\s*搜语录\s*:[\s\S]*?\]\]/gi, '')
+    .replace(/\[\[\s*搜语录(?:\s*:[^\]]*)?$/gi, '')
     .replace(/\[\[\s*(?:记|改|删)记忆(?:\|[^:\]]+)?\s*:[\s\S]*?\]\]/gi, '')
     .replace(/\[\[\s*(?:记|改|删)记忆(?:\|[^\]]*)?$/gi, '')
+    .replace(/\[\[\s*搜(?:记忆|历史)\s*:[\s\S]*?\]\]/gi, '')
+    .replace(/\[\[\s*搜(?:记忆|历史)(?:\s*:[^\]]*)?$/gi, '')
     .trim();
 }
 
@@ -836,7 +982,8 @@ async function runClaudeQuoteActions(actions = []) {
 }
 
 const CLAUDE_QUOTE_SYSTEM_RULE = [
-  '【心动语录记录与编辑权限】',
+  '【心动语录记录、检索与编辑权限】',
+  '- 为节省开销并保持缓存稳定，心动语录默认只常驻前一天和今天的条目；更早的语录或长对话片段不会每轮全量塞入，需要回忆某天原话或某段往事时，请主动输出：[[搜语录: 日期或关键词]]（例如 [[搜语录: 11.24]] 或 [[搜语录: 七宗罪]]）。',
   '- 当安安说出让你心动、感动、想记住的原话，或者你们之间出现值得留存的亲密/可爱瞬间时，你可以主动把它收进自己的【顾青心动语录】里。',
   '- 新增语录请在回复末尾附上：[[记顾青语录: 想要存下来的句子]]（可指定日期 [[记顾青语录|11.24: 句子]]）。',
   '- 如果你想修改、删除或整段重写自己已记下的【顾青心动语录】，可在回复末尾附上：',
@@ -1442,6 +1589,7 @@ function isFailoverError(err) {
 
 app.get('/health', (req, res) => {
   const quotesText = readLoveQuotesText();
+  const inlineQuotesText = buildInlineLoveQuotesText(quotesText);
   const notes = readMemoryNotes();
   res.status(200).json({
     ok: true,
@@ -1452,6 +1600,7 @@ app.get('/health', (req, res) => {
     coreProfileChars: coreProfileText.length,
     hasLoveQuotes: Boolean(quotesText),
     loveQuotesChars: quotesText.length,
+    inlineLoveQuotesChars: inlineQuotesText.length,
     hasHistoryMemory: Boolean(fullCleanedChatHistory),
     fullHistoryChars: fullCleanedChatHistory.length,
     inlineHistoryChars: recentInlineHistory.length,
@@ -1463,6 +1612,13 @@ app.get('/health', (req, res) => {
 app.get('/api/history-search', (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const resultText = searchFullChatHistory(q, 5);
+  return res.status(200).json({ ok: true, query: q, result: resultText });
+});
+
+// 按需检索心动语录与长对话片段接口
+app.get('/api/love-quotes-search', (req, res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const resultText = searchLoveQuotesText(q, 5);
   return res.status(200).json({ ok: true, query: q, result: resultText });
 });
 
@@ -1668,7 +1824,7 @@ app.post('/api/chat', async (req, res) => {
       : 800;
   const systemPrompt =
     typeof system === 'string' && system.trim() ? system.trim() : '';
-  const loveQuotesText = readLoveQuotesText();
+  const loveQuotesText = buildInlineLoveQuotesText(readLoveQuotesText());
   const relationshipTone = buildRelationshipToneBlock();
   const historyBlock = buildEffectiveHistoryBlock(deletedMemories);
   const staticRules = `${CLAUDE_QUOTE_SYSTEM_RULE}\n\n${CLAUDE_MEMORY_NOTE_RULE}`;
