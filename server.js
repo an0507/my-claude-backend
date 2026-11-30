@@ -1330,42 +1330,26 @@ function buildCachedAnthropicPayload(
 ) {
   const systemBlocks = [];
 
-  if (coreProfile) {
+  // 1. 合并所有完全不变的静态前缀并仅设 1 个缓存断点，避免断点超限或中间变动打断缓存
+  const staticParts = [];
+  if (coreProfile) staticParts.push(`【核心档案】\n${coreProfile}`);
+  if (relationshipTone) staticParts.push(relationshipTone);
+  if (staticRules) staticParts.push(staticRules);
+  if (loveQuotes) staticParts.push(`【心动语录】\n${loveQuotes}`);
+
+  if (staticParts.length > 0) {
     systemBlocks.push({
       type: 'text',
-      text: `【核心档案】\n${coreProfile}`,
+      text: staticParts.join('\n\n'),
       cache_control: EPHEMERAL_CACHE,
     });
   }
 
-  if (relationshipTone) {
-    systemBlocks.push({
-      type: 'text',
-      text: relationshipTone,
-      cache_control: EPHEMERAL_CACHE,
-    });
-  }
-
-  if (staticRules) {
-    systemBlocks.push({
-      type: 'text',
-      text: staticRules,
-      cache_control: EPHEMERAL_CACHE,
-    });
-  }
-
+  // 2. 动态或随历史变化的内容放在缓存断点之后
   if (historyBlock) {
     systemBlocks.push({
       type: 'text',
       text: historyBlock,
-    });
-  }
-
-  if (loveQuotes) {
-    systemBlocks.push({
-      type: 'text',
-      text: `【心动语录】\n${loveQuotes}`,
-      cache_control: EPHEMERAL_CACHE,
     });
   }
 
@@ -1388,7 +1372,7 @@ function buildCachedAnthropicPayload(
         : Boolean(String(m.content || '').trim())
     );
 
-  // 在倒数第二条消息上设置缓存断点，最大化复用此前多轮对话历史前缀
+  // 3. 在倒数第二条消息上设置第 2 个缓存断点，复用此前对话前缀
   if (formattedMessages.length >= 2) {
     const anchorIdx = formattedMessages.length - 2;
     const anchorMsg = formattedMessages[anchorIdx];
