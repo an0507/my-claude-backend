@@ -55,6 +55,7 @@ const GITHUB_REPO = (process.env.GITHUB_REPO || '').trim();
 const GITHUB_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim();
 const GITHUB_QUOTES_FILE = 'love-quotes.txt';
 const GITHUB_MEMORY_NOTES_FILE = 'memory-notes.json';
+const GITHUB_DOG_JOURNAL_FILE = 'dog-journal.json';
 
 async function syncFileToGitHub(
   filePathInRepo,
@@ -127,6 +128,112 @@ async function syncMemoryNotesToGitHub(
     2
   );
   return syncFileToGitHub(GITHUB_MEMORY_NOTES_FILE, serialized, commitMessage);
+}
+
+// =========================================================================
+// 2.2 小狗手记存储与按需检索（存 dog-journal.json + 同步 GitHub，不常驻每轮上下文）
+// =========================================================================
+const DOG_JOURNAL_PATH = path.join(__dirname, 'dog-journal.json');
+
+function readDogJournalEntries() {
+  try {
+    if (!fs.existsSync(DOG_JOURNAL_PATH)) {
+      return [];
+    }
+    const raw = fs.readFileSync(DOG_JOURNAL_PATH, 'utf8').trim();
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+    return Array.isArray(parsed?.entries) ? parsed.entries : [];
+  } catch (err) {
+    console.error('[dog-journal] 读取失败:', err.message);
+    return [];
+  }
+}
+
+function writeDogJournalEntries(entries = []) {
+  const safeList = Array.isArray(entries) ? entries : [];
+  fs.writeFileSync(
+    DOG_JOURNAL_PATH,
+    JSON.stringify(safeList, null, 2),
+    'utf8'
+  );
+  return safeList;
+}
+
+async function syncDogJournalToGitHub(
+  entriesArray,
+  commitMessage = 'chore: update dog-journal.json'
+) {
+  const serialized = JSON.stringify(
+    Array.isArray(entriesArray) ? entriesArray : [],
+    null,
+    2
+  );
+  return syncFileToGitHub(GITHUB_DOG_JOURNAL_FILE, serialized, commitMessage);
+}
+
+function searchDogJournalEntries(queryStr = '', limit = 5) {
+  const entries = readDogJournalEntries();
+  if (entries.length === 0) {
+    return '【小狗手记检索结果】当前小狗手记里还没有内容。';
+  }
+
+  const rawQuery = String(queryStr || '').trim();
+  const lowerQuery = rawQuery.toLowerCase();
+
+  let matched = [];
+  if (
+    !lowerQuery ||
+    ['最新', '最近', '全部', 'all'].includes(lowerQuery)
+  ) {
+    matched = entries.slice(0, limit);
+  } else {
+    const terms = lowerQuery
+      .split(/[,，、|/|\s]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const scored = entries
+      .map((item, idx) => {
+        const hay = `${item?.date || ''} ${item?.title || ''} ${
+          item?.content || ''
+        }`.toLowerCase();
+        let score = 0;
+        for (const term of terms) {
+          if (hay.includes(term)) {
+            score += /^\d{1,2}\.\d{1,2}$|^\d{4}-\d{2}-\d{2}$/.test(term)
+              ? 6
+              : 3;
+          }
+        }
+        return { item, idx, score };
+      })
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.idx - b.idx;
+      });
+
+    matched = scored.slice(0, limit).map((entry) => entry.item);
+  }
+
+  if (matched.length === 0) {
+    return `【小狗手记检索结果（查询：${rawQuery}）】未找到匹配的手记。`;
+  }
+
+  const lines = matched.map((item, idx) => {
+    const dateLabel = item?.date || '无日期';
+    const titleLabel = item?.title || '无标题';
+    const bodyText = String(item?.content || '').trim();
+    const trimmedBody =
+      bodyText.length > 1000 ? `${bodyText.slice(0, 1000)}…` : bodyText;
+    return `${idx + 1}. [${dateLabel}] ${titleLabel}：${trimmedBody}`;
+  });
+
+  return `【小狗手记检索结果（查询：${rawQuery || '最近'}，命中 ${
+    matched.length
+  } 条）】\n${lines.join('\n')}`;
 }
 
 function getTodayMonthDay() {
@@ -897,7 +1004,7 @@ async function runClaudeMemoryActions(actions = []) {
   return logs;
 }
 
-// 剥离语录、检索与记忆条控制标记，避免把指令直接吐给用户
+// 剥离语录、检索、小狗手记与记忆条控制标记，避免把指令直接吐给用户
 function stripControlTokens(rawText = '') {
   return String(rawText || '')
     .replace(
@@ -907,6 +1014,8 @@ function stripControlTokens(rawText = '') {
     .replace(/\[\[\s*(?:记|改|删|重写)顾青语录(?:\|[^\]]*)?$/gi, '')
     .replace(/\[\[\s*搜语录\s*:[\s\S]*?\]\]/gi, '')
     .replace(/\[\[\s*搜语录(?:\s*:[^\]]*)?$/gi, '')
+    .replace(/\[\[\s*搜小狗手记\s*:[\s\S]*?\]\]/gi, '')
+    .replace(/\[\[\s*搜小狗手记(?:\|[^\]]*)?$/gi, '')
     .replace(/\[\[\s*(?:记|改|删)记忆(?:\|[^:\]]+)?\s*:[\s\S]*?\]\]/gi, '')
     .replace(/\[\[\s*(?:记|改|删)记忆(?:\|[^\]]*)?$/gi, '')
     .replace(/\[\[\s*搜(?:记忆|历史)\s*:[\s\S]*?\]\]/gi, '')
@@ -994,7 +1103,8 @@ const CLAUDE_QUOTE_SYSTEM_RULE = [
 ].join('\n');
 
 const CLAUDE_MEMORY_NOTE_RULE = [
-  '【按需记忆条与过往历史检索（主动搜索与自主编辑权限）】',
+  '【按需记忆条、小狗手记与过往历史检索（主动搜索与自主编辑权限）】',
+  '- 桌面还有一个「小狗手记」应用，存放用户偶尔写下的自留手记。为节省开销并保持前缀缓存稳定，小狗手记不会每轮自动塞进对话；当你想查看或回忆用户写在小狗手记里的内容时，请主动输出：[[搜小狗手记: 关键词或日期]]（例如 [[搜小狗手记: 最近]] 或 [[搜小狗手记: 散步]]）。',
   '- 你有一个独立的长期记忆条仓库，以及一份完整的早期聊天记录文件（cleaned_chat_history.txt）。为节省开销并保持缓存命中，早期聊天记录默认只带最近一小段，更早的记录不会每轮全量塞入；当你觉得需要回忆过往某件事、约定、喜好、日期或细节时，请主动输出检索指令：',
   '  · 主动搜索记忆条：[[搜记忆: 关键词1,关键词2]]（例如 [[搜记忆: 忌口,香菜]] 或 [[搜记忆: 11.20]]）',
   '  · 主动搜索早期聊天记录：[[搜历史: 关键词或日期]]（例如 [[搜历史: 11.15]] 或 [[搜历史: 咖啡]]）',
@@ -1591,6 +1701,7 @@ app.get('/health', (req, res) => {
   const quotesText = readLoveQuotesText();
   const inlineQuotesText = buildInlineLoveQuotesText(quotesText);
   const notes = readMemoryNotes();
+  const dogEntries = readDogJournalEntries();
   res.status(200).json({
     ok: true,
     status: 'running',
@@ -1605,7 +1716,82 @@ app.get('/health', (req, res) => {
     fullHistoryChars: fullCleanedChatHistory.length,
     inlineHistoryChars: recentInlineHistory.length,
     memoryNotesCount: notes.length,
+    dogJournalCount: dogEntries.length,
   });
+});
+
+// 小狗手记读取/按需检索/同步接口
+app.get('/api/dog-journal', (req, res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const entries = readDogJournalEntries();
+  if (!q) {
+    return res.status(200).json({ ok: true, total: entries.length, entries });
+  }
+  const resultText = searchDogJournalEntries(q, 5);
+  return res.status(200).json({
+    ok: true,
+    query: q,
+    total: entries.length,
+    result: resultText,
+    entries,
+  });
+});
+
+app.post('/api/dog-journal', async (req, res) => {
+  const { action = 'sync', entry, entries, id } = req.body || {};
+  try {
+    let nextEntries = readDogJournalEntries();
+
+    if (action === 'sync' && Array.isArray(entries)) {
+      nextEntries = writeDogJournalEntries(entries);
+    } else if (action === 'upsert' && entry && typeof entry === 'object') {
+      const cleanContent = String(entry.content || '').trim();
+      if (!cleanContent) {
+        return res.status(400).json({ error: '手记内容不能为空' });
+      }
+      const targetId =
+        entry.id || `dog_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const normalizedItem = {
+        ...entry,
+        id: targetId,
+        content: cleanContent,
+      };
+      const idx = nextEntries.findIndex((item) => item.id === targetId);
+      if (idx >= 0) {
+        nextEntries[idx] = normalizedItem;
+      } else {
+        nextEntries = [normalizedItem, ...nextEntries];
+      }
+      nextEntries = writeDogJournalEntries(nextEntries);
+    } else if (action === 'delete' && id) {
+      nextEntries = nextEntries.filter((item) => item.id !== id);
+      nextEntries = writeDogJournalEntries(nextEntries);
+    } else {
+      return res.status(400).json({ error: '无效的小狗手记请求参数' });
+    }
+
+    let githubSynced = false;
+    try {
+      const syncRes = await syncDogJournalToGitHub(
+        nextEntries,
+        `chore: ${action} dog-journal.json`
+      );
+      githubSynced = Boolean(syncRes?.synced);
+    } catch (ghErr) {
+      console.error('[github-sync] 同步小狗手记报错:', ghErr.message);
+    }
+
+    return res.status(200).json({
+      ok: true,
+      action,
+      githubSynced,
+      entries: nextEntries,
+    });
+  } catch (err) {
+    return res
+      .status(500)
+      .json({ error: `操作小狗手记失败: ${err.message}` });
+  }
 });
 
 // 按需检索完整历史聊天记录接口
