@@ -183,10 +183,7 @@ function searchDogJournalEntries(queryStr = '', limit = 5) {
   const lowerQuery = rawQuery.toLowerCase();
 
   let matched = [];
-  if (
-    !lowerQuery ||
-    ['最新', '最近', '全部', 'all'].includes(lowerQuery)
-  ) {
+  if (!lowerQuery || ['最新', '最近', '全部', 'all'].includes(lowerQuery)) {
     matched = entries.slice(0, limit);
   } else {
     const terms = lowerQuery
@@ -478,7 +475,6 @@ function replaceSectionContent(existingText, headerTag, rawSectionContent) {
   );
 }
 
-// 常驻仅保留“前一天”（若前一天无记录则回退到最近有语录的一天）以及“今天”的条目
 function buildInlineLoveQuotesText(fullText = '') {
   const normalized = String(fullText || '')
     .replace(/\r\n/g, '\n')
@@ -536,7 +532,6 @@ function buildInlineLoveQuotesText(fullText = '') {
   return pickedSections.join('\n\n').trim();
 }
 
-// 按日期或关键词从完整 love-quotes.txt 中检索语录或长对话片段
 function searchLoveQuotesText(queryStr = '', maxSnippets = 5) {
   const fullText = readLoveQuotesText();
   if (!fullText) {
@@ -600,7 +595,6 @@ function searchLoveQuotesText(queryStr = '', maxSnippets = 5) {
   return `【心动语录检索结果（查询：${rawQuery}，命中 ${scored.length} 段）】\n\n${body}`;
 }
 
-// 提取克劳德想写入/修改/删除/重写【顾青心动语录】的指令
 function extractClaudeQuoteActions(rawText = '') {
   const text = String(rawText || '');
   const actions = [];
@@ -867,7 +861,6 @@ function searchMemoryNotes(queryStr = '', limit = 6) {
   return scored.slice(0, limit).map((item) => item.note);
 }
 
-// 解析克劳德回复末尾的记忆条编辑指令
 function extractClaudeMemoryActions(rawText = '') {
   const text = String(rawText || '');
   const actions = [];
@@ -1004,7 +997,6 @@ async function runClaudeMemoryActions(actions = []) {
   return logs;
 }
 
-// 剥离语录、检索、小狗手记与记忆条控制标记，避免把指令直接吐给用户
 function stripControlTokens(rawText = '') {
   return String(rawText || '')
     .replace(
@@ -1053,7 +1045,9 @@ function executeBackendSearchRequests(requests = []) {
     } else if (req.type === 'memory') {
       const matched = searchMemoryNotes(req.query, 6);
       if (!matched.length) {
-        results.push(`【记忆条搜索结果（关键词：${req.query}）】未检索到匹配记忆条。`);
+        results.push(
+          `【记忆条搜索结果（关键词：${req.query}）】未检索到匹配记忆条。`
+        );
       } else {
         const lines = matched.map((n, i) => {
           const tagText =
@@ -1062,7 +1056,9 @@ function executeBackendSearchRequests(requests = []) {
               : '';
           return `${i + 1}. (${n.date || '未知日期'})${tagText} ${n.content}`;
         });
-        results.push(`【记忆条搜索结果（关键词：${req.query}）】\n${lines.join('\n')}`);
+        results.push(
+          `【记忆条搜索结果（关键词：${req.query}）】\n${lines.join('\n')}`
+        );
       }
     } else if (req.type === 'history') {
       results.push(searchFullChatHistory(req.query, 5));
@@ -1152,7 +1148,8 @@ const CLAUDE_QUOTE_SYSTEM_RULE = [
 
 const CLAUDE_MEMORY_NOTE_RULE = [
   '【按需记忆条、小狗手记与过往历史检索（主动搜索与自主编辑权限）】',
-  '- 桌面还有一个「小狗手记」应用，存放用户偶尔写下的自留手记。为节省开销并保持前缀缓存稳定，小狗手记不会每轮自动塞进对话；当你想查看或回忆用户写在小狗手记里的内容时，请主动输出：[[搜小狗手记: 关键词或日期]]（例如 [[搜小狗手记: 最近]] 或 [[搜小狗手记: 散步]]）。',
+  '- 桌面还有一个「小狗手记」应用，存放用户偶尔写下的自留手记。为节省开销并保持前缀缓存稳定，小狗手记不会每轮自动塞进对话；当你想查看或回忆用户写在小狗手记里的内容时，请主动输出：[[搜小狗手记: 关键词或日期]]（例如 [[搜小狗手记: 最近]] 或 [[搜小狗手记: 12-01]]）。',
+  '- 当需要输出 [[搜小狗手记:...]]、[[搜语录:...]]、[[搜记忆:...]] 或 [[搜历史:...]] 时，只简短输出检索指令，不要先写大段铺垫或提前猜测内容；等系统把检索结果发给你后，再一次性自然、连贯地完整回复。',
   '- 你有一个独立的长期记忆条仓库，以及一份完整的早期聊天记录文件（cleaned_chat_history.txt）。为节省开销并保持缓存命中，早期聊天记录默认只带最近一小段，更早的记录不会每轮全量塞入；当你觉得需要回忆过往某件事、约定、喜好、日期或细节时，请主动输出检索指令：',
   '  · 主动搜索记忆条：[[搜记忆: 关键词1,关键词2]]（例如 [[搜记忆: 忌口,香菜]] 或 [[搜记忆: 11.20]]）',
   '  · 主动搜索早期聊天记录：[[搜历史: 关键词或日期]]（例如 [[搜历史: 11.15]] 或 [[搜历史: 咖啡]]）',
@@ -1161,7 +1158,7 @@ const CLAUDE_MEMORY_NOTE_RULE = [
   '  · 修改记忆条：[[改记忆: 原文或关键词 => 新内容|新关键词1,新关键词2]]（新关键词可选）',
   '  · 删除记忆条：[[删记忆: 原文或关键词]]',
   '- 保持精炼，不要把普通寒暄写进记忆条，也不要在正常对话中念出方括号指令。',
-  '- 【防复读与防刷屏规范】严禁连续输出多条带 (HH:MM) 时间戳的短句刷屏，也不要机械重复上一句或上一轮已经说过的话；每次回复应自然连贯，避免循环接龙。',
+  '- 【防复读与防刷屏规范】严禁连续输出多条带 (HH:MM) 时间戳的短句刷屏，也不要机械重复上一句或同一轮已经说过的话；每次回复应自然连贯，避免循环接龙。',
 ].join('\n');
 
 // 3. 读取清理后的完整历史聊天记录（用于按需检索），常驻仅取最近一小段控制 token 体积
@@ -1197,7 +1194,6 @@ try {
   console.error('[memory] 读取 cleaned_chat_history.txt 失败:', err.message);
 }
 
-// 按关键词或日期从完整历史聊天记录中检索片段
 function searchFullChatHistory(queryStr = '', maxSnippets = 5) {
   if (!fullCleanedChatHistory) {
     return '【历史聊天记录检索结果】当前没有加载早期聊天记录文件。';
@@ -2269,7 +2265,7 @@ app.post('/api/chat', async (req, res) => {
     while (searchRound < 2) {
       searchRound += 1;
       let roundRawOutput = '';
-      let roundSentText = false;
+      let isSearchOnlyRound = false;
 
       const turnRes = await runSingleStreamTurn({
         messages: currentMessages,
@@ -2283,9 +2279,10 @@ app.post('/api/chat', async (req, res) => {
           }
         },
         onVisibleText: (visibleText) => {
-          roundSentText = true;
-          anyTextSent = true;
-          res.write(`data: ${JSON.stringify({ text: visibleText })}\n\n`);
+          if (!isSearchOnlyRound) {
+            anyTextSent = true;
+            res.write(`data: ${JSON.stringify({ text: visibleText })}\n\n`);
+          }
         },
       });
 
@@ -2311,16 +2308,14 @@ app.post('/api/chat', async (req, res) => {
 
       const searchReqs = extractSearchRequests(roundRawOutput);
       if (searchReqs.length > 0 && searchRound < 2) {
+        isSearchOnlyRound = true;
         const searchSummary = executeBackendSearchRequests(searchReqs);
-        if (roundSentText) {
-          res.write(`data: ${JSON.stringify({ text: '\n\n' })}\n\n`);
-        }
         currentMessages = [
           ...currentMessages,
           { role: 'assistant', content: roundRawOutput },
           {
             role: 'user',
-            content: `${searchSummary}\n\n（以上是刚检索到的真实记录，请直接据此自然回答，不要再输出 [[搜...]] 指令。）`,
+            content: `${searchSummary}\n\n（以上是刚检索到的真实记录，请直接据此自然、完整地回答一次，不要再输出 [[搜...]] 指令，也不要重复表达同一件事。）`,
           },
         ];
         continue;
