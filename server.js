@@ -6,10 +6,83 @@ const Anthropic = require('@anthropic-ai/sdk');
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '12mb' }));
+app.use(express.json({ limit: '20mb' }));
 
 // 常驻历史聊天记录截断上限（字符数），控制在缓存安全线内以减少重复写入开销
 const MAX_INLINE_HISTORY_CHARS = 2000;
+
+// 聊天记录与上传图片持久化目录（发图不丢记录）
+const DATA_DIR = path.join(__dirname, 'data');
+const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
+const CHAT_HISTORY_FILE = path.join(DATA_DIR, 'chat_history.json');
+
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+if (!fs.existsSync(CHAT_HISTORY_FILE)) {
+  fs.writeFileSync(
+    CHAT_HISTORY_FILE,
+    JSON.stringify({ messages: [], updatedAt: 0 }, null, 2),
+    'utf8'
+  );
+}
+
+app.use('/uploads', express.static(UPLOADS_DIR));
+
+function normalizeStoredChatMessages(incomingList = []) {
+  const safeList = Array.isArray(incomingList) ? incomingList : [];
+  return safeList.map((msg) => {
+    if (!msg || typeof msg !== 'object') return msg;
+    const copy = { ...msg };
+    if (copy.image && typeof copy.image === 'object') {
+      const imgUrl =
+        copy.image.url ||
+        (typeof copy.image.previewUrl === 'string' &&
+        copy.image.previewUrl.includes('/uploads/')
+          ? copy.image.previewUrl.slice(copy.image.previewUrl.indexOf('/uploads/'))
+          : '');
+      if (imgUrl) {
+        copy.image = {
+          url: imgUrl,
+          mediaType: copy.image.mediaType || 'image/jpeg',
+        };
+      } else {
+        delete copy.image;
+      }
+    }
+    return copy;
+  });
+}
+
+function readPersistedChatHistory() {
+  try {
+    if (!fs.existsSync(CHAT_HISTORY_FILE)) {
+      return { messages: [], updatedAt: 0 };
+    }
+    const raw = fs.readFileSync(CHAT_HISTORY_FILE, 'utf8').trim();
+    if (!raw) return { messages: [], updatedAt: 0 };
+    const parsed = JSON.parse(raw);
+    return {
+      messages: normalizeStoredChatMessages(parsed?.messages),
+      updatedAt: Number(parsed?.updatedAt) || 0,
+    };
+  } catch (err) {
+    console.error('[chat-history] 读取失败:', err.message);
+    return { messages: [], updatedAt: 0 };
+  }
+}
+
+function writePersistedChatHistory(incomingList = []) {
+  const normalized = normalizeStoredChatMessages(incomingList);
+  const payload = {
+    messages: normalized,
+    updatedAt: Date.now(),
+  };
+  fs.writeFileSync(
+    CHAT_HISTORY_FILE,
+    JSON.stringify(payload, null, 2),
+    'utf8'
+  );
+  return payload;
+}
 
 // 1. 读取固定核心档案（core-profile.txt），放入 system 最前面（变动最少）
 const CORE_PROFILE_PATH = path.join(__dirname, 'core-profile.txt');
@@ -1925,11 +1998,82 @@ async function runSingleStreamTurn({
   return { rawOutput, sentAnyText, activeChannel };
 }
 
+// =========================================================================
+// 发图持久化与聊天记录持久化接口
+// =========================================================================
+app.post('/api/upload-image', (req, res) => {
+  try {
+    const { base64, mediaType } = req.body || {};
+    if (!base64 || typeof base64 !== 'string') {
+      return res.status(400).json({ error: '缺少图片 base64 数据' });
+    }
+
+    const cleanedBase64 = base64
+      .replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '')
+      .trim();
+    if (!cleanedBase64) {
+      return res.status(400).json({ error: '图片内容为空' });
+    }
+
+    const ext =
+      mediaType && mediaType.includes('png')
+        ? 'png'
+        : mediaType && mediaType.includes('webp')
+        ? 'webp'
+        : 'jpg';
+
+    const filename = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const filepath = path.join(UPLOADS_DIR, filename);
+    const buffer = Buffer.from(cleanedBase64, 'base64');
+
+    if (!buffer.length) {
+      return res.status(400).json({ error: '解码图片失败' });
+    }
+
+    fs.writeFileSync(filepath, buffer);
+    return res.status(200).json({
+      ok: true,
+      url: `/uploads/${filename}`,
+      filename,
+    });
+  } catch (err) {
+    console.error('[upload-image] 失败:', err.message);
+    return res.status(500).json({ error: `保存图片失败: ${err.message}` });
+  }
+});
+
+app.get('/api/chat-history', (_req, res) => {
+  const data = readPersistedChatHistory();
+  return res.status(200).json({
+    ok: true,
+    messages: data.messages,
+    updatedAt: data.updatedAt,
+  });
+});
+
+app.post('/api/chat-history', (req, res) => {
+  try {
+    const incoming = Array.isArray(req.body?.messages) ? req.body.messages : [];
+    const saved = writePersistedChatHistory(incoming);
+    return res.status(200).json({
+      ok: true,
+      count: saved.messages.length,
+      updatedAt: saved.updatedAt,
+    });
+  } catch (err) {
+    console.error('[chat-history] 保存失败:', err.message);
+    return res
+      .status(500)
+      .json({ error: `保存聊天记录失败: ${err.message}` });
+  }
+});
+
 app.get('/health', (req, res) => {
   const quotesText = readLoveQuotesText();
   const inlineQuotesText = buildInlineLoveQuotesText(quotesText);
   const notes = readMemoryNotes();
   const dogEntries = readDogJournalEntries();
+  const persistedChat = readPersistedChatHistory();
   res.status(200).json({
     ok: true,
     status: 'running',
@@ -1945,6 +2089,7 @@ app.get('/health', (req, res) => {
     inlineHistoryChars: recentInlineHistory.length,
     memoryNotesCount: notes.length,
     dogJournalCount: dogEntries.length,
+    persistedChatCount: persistedChat.messages.length,
   });
 });
 
