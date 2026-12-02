@@ -1338,6 +1338,14 @@ function resolveStandardProxyModel(rawModel = '') {
   return cleaned;
 }
 
+function resolveWanwanzhouModel(rawModel = '') {
+  const cleaned = stripChannelPrefix(rawModel);
+  if (!cleaned || /^claude-(fable|opus-5)/i.test(cleaned)) {
+    return 'claude-opus-4-6';
+  }
+  return cleaned;
+}
+
 function resolveXiaoyiModel(rawModel = '') {
   const cleaned = stripChannelPrefix(rawModel);
   if (!cleaned) return '[Kiro-企业正价]claude-fable-5-1';
@@ -1494,28 +1502,35 @@ const OPAI_API_KEY = (
   ''
 ).trim();
 
-// 2. 奇异果（第 2 顺位）
+// 2. 晚晚舟（第 2 顺位，kiro按量组 - claude-opus-4-6）
+const WANWANZHOU_MESSAGES_URL = normalizeAnthropicMessagesUrl(
+  process.env.WANWANZHOU_BASE_URL,
+  'https://api.wanwanzhou.top/v1/messages'
+);
+const WANWANZHOU_API_KEY = (process.env.WANWANZHOU_API_KEY || '').trim();
+
+// 3. 奇异果（第 3 顺位）
 const QIYIGUO_MESSAGES_URL = normalizeAnthropicMessagesUrl(
   process.env.QIYIGUO_BASE_URL,
   'https://api.qiyiguo.uk/v1/messages'
 );
 const QIYIGUO_API_KEY = (process.env.QIYIGUO_API_KEY || '').trim();
 
-// 3. 幕间（第 3 顺位）
+// 4. 幕间（第 4 顺位）
 const MUJIAN_MESSAGES_URL = normalizeAnthropicMessagesUrl(
   process.env.MUJIAN_BASE_URL,
   'https://mujian.online/v1/messages'
 );
 const MUJIAN_API_KEY = (process.env.MUJIAN_API_KEY || '').trim();
 
-// 4. 小忆（第 4 顺位）
+// 5. 小忆（第 5 顺位）
 const XIAOYI_MESSAGES_URL = normalizeAnthropicMessagesUrl(
   process.env.XIAOYI_BASE_URL,
   'https://api.chr1.com/v1/messages'
 );
 const XIAOYI_API_KEY = (process.env.XIAOYI_API_KEY || '').trim();
 
-// 5. 官方 Anthropic（最终兜底）
+// 6. 官方 Anthropic（最终兜底）
 const ANTHROPIC_API_KEY = (process.env.ANTHROPIC_API_KEY || '').trim();
 const anthropic = ANTHROPIC_API_KEY
   ? new Anthropic({ apiKey: ANTHROPIC_API_KEY })
@@ -1530,6 +1545,15 @@ function buildProxyStations() {
       url: OPAI_MESSAGES_URL,
       apiKey: OPAI_API_KEY,
       resolveModel: resolveStandardProxyModel,
+    });
+  }
+
+  if (WANWANZHOU_MESSAGES_URL && WANWANZHOU_API_KEY) {
+    stations.push({
+      name: '晚晚舟',
+      url: WANWANZHOU_MESSAGES_URL,
+      apiKey: WANWANZHOU_API_KEY,
+      resolveModel: resolveWanwanzhouModel,
     });
   }
 
