@@ -983,7 +983,7 @@ async function runClaudeMemoryActions(actions = []) {
       const res = deleteMemoryNote({ target: item.target });
       if (res.ok) {
         changed = true;
-        logs.push(`删除: "${res.removed.content}"`);
+        logs.push(`删除: "${item.removed.content}"`);
       } else {
         console.warn(`[memory-notes] 删除跳过: ${res.error}`);
       }
@@ -1021,6 +1021,54 @@ function stripControlTokens(rawText = '') {
     .replace(/\[\[\s*搜(?:记忆|历史)\s*:[\s\S]*?\]\]/gi, '')
     .replace(/\[\[\s*搜(?:记忆|历史)(?:\s*:[^\]]*)?$/gi, '')
     .trim();
+}
+
+function extractSearchRequests(rawText = '') {
+  const text = String(rawText || '');
+  const requests = [];
+
+  for (const m of text.matchAll(/\[\[\s*搜小狗手记\s*:\s*([\s\S]*?)\s*\]\]/gi)) {
+    requests.push({ type: 'dog_journal', query: (m[1] || '').trim() || '最近' });
+  }
+  for (const m of text.matchAll(/\[\[\s*搜语录\s*:\s*([\s\S]*?)\s*\]\]/gi)) {
+    requests.push({ type: 'quotes', query: (m[1] || '').trim() });
+  }
+  for (const m of text.matchAll(/\[\[\s*搜记忆\s*:\s*([\s\S]*?)\s*\]\]/gi)) {
+    requests.push({ type: 'memory', query: (m[1] || '').trim() });
+  }
+  for (const m of text.matchAll(/\[\[\s*搜历史\s*:\s*([\s\S]*?)\s*\]\]/gi)) {
+    requests.push({ type: 'history', query: (m[1] || '').trim() });
+  }
+
+  return requests;
+}
+
+function executeBackendSearchRequests(requests = []) {
+  const results = [];
+  for (const req of requests) {
+    if (req.type === 'dog_journal') {
+      results.push(searchDogJournalEntries(req.query, 5));
+    } else if (req.type === 'quotes') {
+      results.push(searchLoveQuotesText(req.query, 5));
+    } else if (req.type === 'memory') {
+      const matched = searchMemoryNotes(req.query, 6);
+      if (!matched.length) {
+        results.push(`【记忆条搜索结果（关键词：${req.query}）】未检索到匹配记忆条。`);
+      } else {
+        const lines = matched.map((n, i) => {
+          const tagText =
+            Array.isArray(n.tags) && n.tags.length > 0
+              ? ` [${n.tags.join(' / ')}]`
+              : '';
+          return `${i + 1}. (${n.date || '未知日期'})${tagText} ${n.content}`;
+        });
+        results.push(`【记忆条搜索结果（关键词：${req.query}）】\n${lines.join('\n')}`);
+      }
+    } else if (req.type === 'history') {
+      results.push(searchFullChatHistory(req.query, 5));
+    }
+  }
+  return results.join('\n\n');
 }
 
 async function runClaudeQuoteActions(actions = []) {
@@ -1113,6 +1161,7 @@ const CLAUDE_MEMORY_NOTE_RULE = [
   '  · 修改记忆条：[[改记忆: 原文或关键词 => 新内容|新关键词1,新关键词2]]（新关键词可选）',
   '  · 删除记忆条：[[删记忆: 原文或关键词]]',
   '- 保持精炼，不要把普通寒暄写进记忆条，也不要在正常对话中念出方括号指令。',
+  '- 【防复读与防刷屏规范】严禁连续输出多条带 (HH:MM) 时间戳的短句刷屏，也不要机械重复上一句或上一轮已经说过的话；每次回复应自然连贯，避免循环接龙。',
 ].join('\n');
 
 // 3. 读取清理后的完整历史聊天记录（用于按需检索），常驻仅取最近一小段控制 token 体积
@@ -1491,7 +1540,6 @@ function normalizeMessageContentForAnthropic(msg) {
   return rawText;
 }
 
-// 1. opai（第 1 顺位主站）
 const OPAI_MESSAGES_URL = normalizeAnthropicMessagesUrl(
   process.env.OPAI_BASE_URL,
   'https://opai.pro/v1/messages'
@@ -1502,35 +1550,30 @@ const OPAI_API_KEY = (
   ''
 ).trim();
 
-// 2. 晚晚舟（第 2 顺位，kiro按量组 - claude-opus-4-6）
 const WANWANZHOU_MESSAGES_URL = normalizeAnthropicMessagesUrl(
   process.env.WANWANZHOU_BASE_URL,
   'https://api.wanwanzhou.top/v1/messages'
 );
 const WANWANZHOU_API_KEY = (process.env.WANWANZHOU_API_KEY || '').trim();
 
-// 3. 奇异果（第 3 顺位）
 const QIYIGUO_MESSAGES_URL = normalizeAnthropicMessagesUrl(
   process.env.QIYIGUO_BASE_URL,
   'https://api.qiyiguo.uk/v1/messages'
 );
 const QIYIGUO_API_KEY = (process.env.QIYIGUO_API_KEY || '').trim();
 
-// 4. 幕间（第 4 顺位）
 const MUJIAN_MESSAGES_URL = normalizeAnthropicMessagesUrl(
   process.env.MUJIAN_BASE_URL,
   'https://mujian.online/v1/messages'
 );
 const MUJIAN_API_KEY = (process.env.MUJIAN_API_KEY || '').trim();
 
-// 5. 小忆（第 5 顺位）
 const XIAOYI_MESSAGES_URL = normalizeAnthropicMessagesUrl(
   process.env.XIAOYI_BASE_URL,
   'https://api.chr1.com/v1/messages'
 );
 const XIAOYI_API_KEY = (process.env.XIAOYI_API_KEY || '').trim();
 
-// 6. 官方 Anthropic（最终兜底）
 const ANTHROPIC_API_KEY = (process.env.ANTHROPIC_API_KEY || '').trim();
 const anthropic = ANTHROPIC_API_KEY
   ? new Anthropic({ apiKey: ANTHROPIC_API_KEY })
@@ -1538,7 +1581,6 @@ const anthropic = ANTHROPIC_API_KEY
 
 function buildProxyStations() {
   const stations = [];
-
   if (OPAI_MESSAGES_URL && OPAI_API_KEY) {
     stations.push({
       name: 'opai',
@@ -1547,7 +1589,6 @@ function buildProxyStations() {
       resolveModel: resolveStandardProxyModel,
     });
   }
-
   if (WANWANZHOU_MESSAGES_URL && WANWANZHOU_API_KEY) {
     stations.push({
       name: '晚晚舟',
@@ -1556,7 +1597,6 @@ function buildProxyStations() {
       resolveModel: resolveWanwanzhouModel,
     });
   }
-
   if (QIYIGUO_MESSAGES_URL && QIYIGUO_API_KEY) {
     stations.push({
       name: '奇异果',
@@ -1565,7 +1605,6 @@ function buildProxyStations() {
       resolveModel: resolveStandardProxyModel,
     });
   }
-
   if (MUJIAN_MESSAGES_URL && MUJIAN_API_KEY) {
     stations.push({
       name: '幕间',
@@ -1574,7 +1613,6 @@ function buildProxyStations() {
       resolveModel: resolveStandardProxyModel,
     });
   }
-
   if (XIAOYI_MESSAGES_URL && XIAOYI_API_KEY) {
     stations.push({
       name: '小忆',
@@ -1583,18 +1621,10 @@ function buildProxyStations() {
       resolveModel: resolveXiaoyiModel,
     });
   }
-
   return stations;
 }
 
 const PROXY_STATIONS = buildProxyStations();
-console.log(
-  '[channels] 中转顺位:',
-  PROXY_STATIONS.map((s) => `${s.name}(${s.url})`).join(' -> ') || '无',
-  '| 官方兜底:',
-  anthropic ? '已启用(claude-opus-4-6)' : '未配置'
-);
-
 const EPHEMERAL_CACHE = { type: 'ephemeral' };
 
 function buildCachedAnthropicPayload(
@@ -1609,8 +1639,6 @@ function buildCachedAnthropicPayload(
   maxTokens
 ) {
   const systemBlocks = [];
-
-  // 1. 合并所有完全不变的静态前缀并仅设 1 个缓存断点，避免断点超限或中间变动打断缓存
   const staticParts = [];
   if (coreProfile) staticParts.push(`【核心档案】\n${coreProfile}`);
   if (relationshipTone) staticParts.push(relationshipTone);
@@ -1625,19 +1653,11 @@ function buildCachedAnthropicPayload(
     });
   }
 
-  // 2. 动态或随历史变化的内容放在缓存断点之后
   if (historyBlock) {
-    systemBlocks.push({
-      type: 'text',
-      text: historyBlock,
-    });
+    systemBlocks.push({ type: 'text', text: historyBlock });
   }
-
   if (systemPrompt) {
-    systemBlocks.push({
-      type: 'text',
-      text: systemPrompt,
-    });
+    systemBlocks.push({ type: 'text', text: systemPrompt });
   }
 
   const formattedMessages = messages
@@ -1652,7 +1672,6 @@ function buildCachedAnthropicPayload(
         : Boolean(String(m.content || '').trim())
     );
 
-  // 3. 在倒数第二条消息上设置第 2 个缓存断点，复用此前对话前缀
   if (formattedMessages.length >= 2) {
     const anchorIdx = formattedMessages.length - 2;
     const anchorMsg = formattedMessages[anchorIdx];
@@ -1721,6 +1740,195 @@ function isFailoverError(err) {
   );
 }
 
+// 统一调用单轮流式生成（支持中转顺位故障转移 + 官方兜底）
+async function runSingleStreamTurn({
+  messages,
+  model,
+  system,
+  maxTokens,
+  onChannel,
+  onVisibleText,
+}) {
+  let lastError = null;
+  let sentAnyText = false;
+  let rawOutput = '';
+  let activeChannel = '';
+
+  for (let i = 0; i < PROXY_STATIONS.length; i += 1) {
+    const station = PROXY_STATIONS[i];
+    const targetProxyModel = station.resolveModel(model);
+
+    try {
+      const anthropicPayload = buildCachedAnthropicPayload(
+        coreProfileText,
+        buildRelationshipToneBlock(),
+        '',
+        `${CLAUDE_QUOTE_SYSTEM_RULE}\n\n${CLAUDE_MEMORY_NOTE_RULE}`,
+        buildInlineLoveQuotesText(readLoveQuotesText()),
+        system,
+        messages,
+        targetProxyModel,
+        maxTokens
+      );
+
+      const resp = await fetch(station.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': station.apiKey,
+          Authorization: `Bearer ${station.apiKey}`,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify(anthropicPayload),
+      });
+
+      if (!resp.ok) {
+        const errText = await resp.text();
+        const err = new Error(
+          `[${station.name}] 上游接口错误 ${resp.status}: ${errText}`
+        );
+        err.statusCode = resp.status;
+        throw err;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let stationSentText = false;
+      rawOutput = '';
+
+      const processLine = (rawLine) => {
+        const trimmed = rawLine.trim();
+        if (
+          !trimmed ||
+          trimmed.startsWith('event:') ||
+          trimmed.startsWith(':')
+        ) {
+          return;
+        }
+        const payload = trimmed.startsWith('data:')
+          ? trimmed.slice(5).trim()
+          : trimmed;
+        if (!payload || payload === '[DONE]') return;
+
+        let parsed;
+        try {
+          parsed = JSON.parse(payload);
+        } catch {
+          return;
+        }
+
+        if (parsed?.type === 'error' || parsed?.error) {
+          const errObj = parsed.error || parsed;
+          const upstreamErr = new Error(
+            `[${station.name}] 流内错误: ${
+              typeof errObj === 'string' ? errObj : JSON.stringify(errObj)
+            }`
+          );
+          upstreamErr.statusCode = Number(errObj?.code) || 502;
+          upstreamErr.isFailover = !stationSentText;
+          throw upstreamErr;
+        }
+
+        const text = extractAnthropicOrProxyText(parsed);
+        if (text) {
+          if (!activeChannel) {
+            activeChannel = station.name;
+            onChannel?.(station.name);
+          }
+          stationSentText = true;
+          sentAnyText = true;
+          rawOutput += text;
+          const visibleText = stripControlTokens(text);
+          if (visibleText) {
+            onVisibleText?.(visibleText);
+          }
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          processLine(line);
+        }
+      }
+      if (buffer.trim()) {
+        processLine(buffer);
+      }
+
+      const hasMoreStation =
+        i < PROXY_STATIONS.length - 1 || Boolean(anthropic);
+      if (!stationSentText && hasMoreStation) {
+        const emptyErr = new Error(
+          `[${station.name}] 未返回有效内容，尝试下一个渠道`
+        );
+        emptyErr.isFailover = true;
+        throw emptyErr;
+      }
+
+      lastError = null;
+      break;
+    } catch (err) {
+      lastError = err;
+      const hasMoreStation =
+        i < PROXY_STATIONS.length - 1 || Boolean(anthropic);
+      if (!sentAnyText && hasMoreStation && isFailoverError(err)) {
+        continue;
+      }
+      if (i === PROXY_STATIONS.length - 1 && anthropic && !sentAnyText) {
+        break;
+      }
+      throw err;
+    }
+  }
+
+  if (!sentAnyText && anthropic) {
+    const officialModel = normalizeOfficialModel(model);
+    activeChannel = '官方兜底';
+    onChannel?.('官方兜底');
+    rawOutput = '';
+
+    const payload = buildCachedAnthropicPayload(
+      coreProfileText,
+      buildRelationshipToneBlock(),
+      '',
+      `${CLAUDE_QUOTE_SYSTEM_RULE}\n\n${CLAUDE_MEMORY_NOTE_RULE}`,
+      buildInlineLoveQuotesText(readLoveQuotesText()),
+      system,
+      messages,
+      officialModel,
+      maxTokens
+    );
+
+    const stream = await anthropic.messages.create(payload);
+    for await (const event of stream) {
+      if (
+        event.type === 'content_block_delta' &&
+        event.delta &&
+        event.delta.type === 'text_delta'
+      ) {
+        sentAnyText = true;
+        rawOutput += event.delta.text;
+        const visibleText = stripControlTokens(event.delta.text);
+        if (visibleText) {
+          onVisibleText?.(visibleText);
+        }
+      }
+    }
+    lastError = null;
+  }
+
+  if (lastError && !sentAnyText) {
+    throw lastError;
+  }
+
+  return { rawOutput, sentAnyText, activeChannel };
+}
+
 app.get('/health', (req, res) => {
   const quotesText = readLoveQuotesText();
   const inlineQuotesText = buildInlineLoveQuotesText(quotesText);
@@ -1744,7 +1952,6 @@ app.get('/health', (req, res) => {
   });
 });
 
-// 小狗手记读取/按需检索/同步接口
 app.get('/api/dog-journal', (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const entries = readDogJournalEntries();
@@ -1818,14 +2025,12 @@ app.post('/api/dog-journal', async (req, res) => {
   }
 });
 
-// 按需检索完整历史聊天记录接口
 app.get('/api/history-search', (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const resultText = searchFullChatHistory(q, 5);
   return res.status(200).json({ ok: true, query: q, result: resultText });
 });
 
-// 按需检索心动语录与长对话片段接口
 app.get('/api/love-quotes-search', (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const resultText = searchLoveQuotesText(q, 5);
@@ -1921,7 +2126,6 @@ app.post('/api/love-quotes', async (req, res) => {
   }
 });
 
-// 记忆条读取/搜索接口
 app.get('/api/memory-notes', (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const notes = readMemoryNotes();
@@ -1937,7 +2141,6 @@ app.get('/api/memory-notes', (req, res) => {
   });
 });
 
-// 记忆条增删改接口（前端弹窗管理 + 克劳德主动搜索/编辑共用）
 app.post('/api/memory-notes', async (req, res) => {
   const {
     action = 'add',
@@ -2034,10 +2237,10 @@ app.post('/api/chat', async (req, res) => {
       : 800;
   const systemPrompt =
     typeof system === 'string' && system.trim() ? system.trim() : '';
-  const loveQuotesText = buildInlineLoveQuotesText(readLoveQuotesText());
-  const relationshipTone = buildRelationshipToneBlock();
   const historyBlock = buildEffectiveHistoryBlock(deletedMemories);
-  const staticRules = `${CLAUDE_QUOTE_SYSTEM_RULE}\n\n${CLAUDE_MEMORY_NOTE_RULE}`;
+  const composedSystem = [historyBlock, systemPrompt]
+    .filter(Boolean)
+    .join('\n\n');
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -2058,263 +2261,75 @@ app.post('/api/chat', async (req, res) => {
   req.on('close', cleanup);
 
   try {
-    let lastError = null;
-    let sentAnyText = false;
-    let stationRawOutput = '';
+    let currentMessages = [...messages];
+    let anyTextSent = false;
+    let channelAnnounced = false;
+    let searchRound = 0;
 
-    for (let i = 0; i < PROXY_STATIONS.length; i += 1) {
-      const station = PROXY_STATIONS[i];
-      const targetProxyModel = station.resolveModel(rawModel);
+    while (searchRound < 2) {
+      searchRound += 1;
+      let roundRawOutput = '';
+      let roundSentText = false;
 
-      console.log(
-        `[proxy] 尝试 (${i + 1}/${PROXY_STATIONS.length}) [${station.name}]:`,
-        station.url,
-        '| 模型:',
-        targetProxyModel
-      );
+      const turnRes = await runSingleStreamTurn({
+        messages: currentMessages,
+        model: rawModel,
+        system: composedSystem,
+        maxTokens: resolvedMaxTokens,
+        onChannel: (ch) => {
+          if (!channelAnnounced) {
+            channelAnnounced = true;
+            res.write(`data: ${JSON.stringify({ channel: ch })}\n\n`);
+          }
+        },
+        onVisibleText: (visibleText) => {
+          roundSentText = true;
+          anyTextSent = true;
+          res.write(`data: ${JSON.stringify({ text: visibleText })}\n\n`);
+        },
+      });
 
-      try {
-        const anthropicPayload = buildCachedAnthropicPayload(
-          coreProfileText,
-          relationshipTone,
-          historyBlock,
-          staticRules,
-          loveQuotesText,
-          systemPrompt,
-          messages,
-          targetProxyModel,
-          resolvedMaxTokens
-        );
+      roundRawOutput = turnRes.rawOutput || '';
 
-        console.log(
-          '[payload-size]',
-          'systemChars=',
-          JSON.stringify(anthropicPayload.system || '').length,
-          'messagesChars=',
-          JSON.stringify(anthropicPayload.messages || '').length
-        );
+      const claudeQuoteActions = extractClaudeQuoteActions(roundRawOutput);
+      if (claudeQuoteActions.length > 0) {
+        try {
+          await runClaudeQuoteActions(claudeQuoteActions);
+        } catch (qErr) {
+          console.error('[love-quotes] 更新失败:', qErr.message);
+        }
+      }
 
-        const resp = await fetch(station.url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': station.apiKey,
-            Authorization: `Bearer ${station.apiKey}`,
-            'anthropic-version': '2023-06-01',
+      const claudeMemoryActions = extractClaudeMemoryActions(roundRawOutput);
+      if (claudeMemoryActions.length > 0) {
+        try {
+          await runClaudeMemoryActions(claudeMemoryActions);
+        } catch (mErr) {
+          console.error('[memory-notes] 更新失败:', mErr.message);
+        }
+      }
+
+      const searchReqs = extractSearchRequests(roundRawOutput);
+      if (searchReqs.length > 0 && searchRound < 2) {
+        const searchSummary = executeBackendSearchRequests(searchReqs);
+        if (roundSentText) {
+          res.write(`data: ${JSON.stringify({ text: '\n\n' })}\n\n`);
+        }
+        currentMessages = [
+          ...currentMessages,
+          { role: 'assistant', content: roundRawOutput },
+          {
+            role: 'user',
+            content: `${searchSummary}\n\n（以上是刚检索到的真实记录，请直接据此自然回答，不要再输出 [[搜...]] 指令。）`,
           },
-          body: JSON.stringify(anthropicPayload),
-        });
-
-        if (!resp.ok) {
-          const errText = await resp.text();
-          const err = new Error(
-            `[${station.name}] 上游接口错误 ${resp.status}: ${errText}`
-          );
-          err.statusCode = resp.status;
-          throw err;
-        }
-
-        const reader = resp.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        let stationSentText = false;
-        let announcedChannel = false;
-        let rawSampleLogged = false;
-        stationRawOutput = '';
-
-        const processLine = (rawLine) => {
-          const trimmed = rawLine.trim();
-          if (
-            !trimmed ||
-            trimmed.startsWith('event:') ||
-            trimmed.startsWith(':')
-          ) {
-            return;
-          }
-          const payload = trimmed.startsWith('data:')
-            ? trimmed.slice(5).trim()
-            : trimmed;
-          if (!payload || payload === '[DONE]') return;
-
-          let parsed;
-          try {
-            parsed = JSON.parse(payload);
-          } catch {
-            return;
-          }
-
-          const usage = parsed?.message?.usage || parsed?.usage;
-          if (usage) {
-            console.log(
-              `[${station.name} cache]`,
-              `input=${usage.input_tokens ?? 0}`,
-              `cache_write=${usage.cache_creation_input_tokens ?? 0}`,
-              `cache_read=${usage.cache_read_input_tokens ?? 0}`,
-              `output=${usage.output_tokens ?? 0}`
-            );
-          }
-
-          if (parsed?.type === 'error' || parsed?.error) {
-            const errObj = parsed.error || parsed;
-            const upstreamErr = new Error(
-              `[${station.name}] 流内错误: ${
-                typeof errObj === 'string' ? errObj : JSON.stringify(errObj)
-              }`
-            );
-            upstreamErr.statusCode = Number(errObj?.code) || 502;
-            upstreamErr.isFailover = !stationSentText;
-            throw upstreamErr;
-          }
-
-          const text = extractAnthropicOrProxyText(parsed);
-          if (text) {
-            if (!announcedChannel) {
-              announcedChannel = true;
-              res.write(
-                `data: ${JSON.stringify({ channel: station.name })}\n\n`
-              );
-            }
-            stationSentText = true;
-            sentAnyText = true;
-            stationRawOutput += text;
-            const visibleText = stripControlTokens(text);
-            if (visibleText) {
-              res.write(`data: ${JSON.stringify({ text: visibleText })}\n\n`);
-            }
-          } else if (!rawSampleLogged && parsed?.type !== 'ping') {
-            rawSampleLogged = true;
-            console.log(
-              `[${station.name} event-sample]`,
-              JSON.stringify(parsed).slice(0, 300)
-            );
-          }
-        };
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (const line of lines) {
-            processLine(line);
-          }
-        }
-
-        if (buffer.trim()) {
-          processLine(buffer);
-        }
-
-        const hasMoreStation =
-          i < PROXY_STATIONS.length - 1 || Boolean(anthropic);
-        if (!stationSentText && hasMoreStation) {
-          const emptyErr = new Error(
-            `[${station.name}] 未返回有效内容，尝试下一个渠道`
-          );
-          emptyErr.isFailover = true;
-          throw emptyErr;
-        }
-
-        lastError = null;
-        break;
-      } catch (err) {
-        lastError = err;
-        console.warn(`[failover] ${station.name} 失败:`, err.message);
-
-        const hasMoreStation =
-          i < PROXY_STATIONS.length - 1 || Boolean(anthropic);
-        if (!sentAnyText && hasMoreStation && isFailoverError(err)) {
-          const nextName =
-            i < PROXY_STATIONS.length - 1
-              ? PROXY_STATIONS[i + 1].name
-              : '官方兜底';
-          console.log(`[failover] 自动切换到: ${nextName}`);
-          continue;
-        }
-
-        if (i === PROXY_STATIONS.length - 1 && anthropic && !sentAnyText) {
-          break;
-        }
-        throw err;
+        ];
+        continue;
       }
+
+      break;
     }
 
-    if (!sentAnyText && anthropic) {
-      const officialModel = normalizeOfficialModel(rawModel);
-      console.log('[anthropic-fallback] 启用官方兜底，模型:', officialModel);
-      res.write(`data: ${JSON.stringify({ channel: '官方兜底' })}\n\n`);
-      stationRawOutput = '';
-
-      const payload = buildCachedAnthropicPayload(
-        coreProfileText,
-        relationshipTone,
-        historyBlock,
-        staticRules,
-        loveQuotesText,
-        systemPrompt,
-        messages,
-        officialModel,
-        resolvedMaxTokens
-      );
-
-      const stream = await anthropic.messages.create(payload);
-
-      for await (const event of stream) {
-        if (event?.message?.usage) {
-          const {
-            input_tokens = 0,
-            cache_creation_input_tokens = 0,
-            cache_read_input_tokens = 0,
-          } = event.message.usage;
-          console.log(
-            '[anthropic cache]',
-            `input=${input_tokens}`,
-            `write=${cache_creation_input_tokens}`,
-            `read=${cache_read_input_tokens}`
-          );
-        }
-
-        if (
-          event.type === 'content_block_delta' &&
-          event.delta &&
-          event.delta.type === 'text_delta'
-        ) {
-          sentAnyText = true;
-          stationRawOutput += event.delta.text;
-          const visibleText = stripControlTokens(event.delta.text);
-          if (visibleText) {
-            res.write(`data: ${JSON.stringify({ text: visibleText })}\n\n`);
-          }
-        }
-      }
-      lastError = null;
-    }
-
-    if (lastError && !sentAnyText) {
-      throw lastError;
-    }
-
-    const claudeQuoteActions = extractClaudeQuoteActions(stationRawOutput);
-    if (claudeQuoteActions.length > 0) {
-      try {
-        await runClaudeQuoteActions(claudeQuoteActions);
-      } catch (qErr) {
-        console.error('[love-quotes] 更新失败:', qErr.message);
-      }
-    }
-
-    const claudeMemoryActions = extractClaudeMemoryActions(stationRawOutput);
-    if (claudeMemoryActions.length > 0) {
-      try {
-        await runClaudeMemoryActions(claudeMemoryActions);
-      } catch (mErr) {
-        console.error('[memory-notes] 更新失败:', mErr.message);
-      }
-    }
-
-    if (!sentAnyText) {
+    if (!anyTextSent) {
       res.write(`data: ${JSON.stringify({ text: '' })}\n\n`);
     }
 
