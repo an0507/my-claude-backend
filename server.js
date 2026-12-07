@@ -1342,76 +1342,6 @@ function searchFullChatHistory(queryStr = '', maxSnippets = 5) {
   return `【历史聊天记录检索结果（查询：${rawQuery}，命中 ${scored.length} 段，展示前 ${picked.length} 段）】\n\n${body}`;
 }
 
-function normalizeForMatch(str = '') {
-  return String(str || '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function filterDeletedHistory(rawHistory, deletedMemories = []) {
-  if (!rawHistory) return '';
-  if (!Array.isArray(deletedMemories) || deletedMemories.length === 0) {
-    return rawHistory;
-  }
-
-  const targetTexts = deletedMemories
-    .map((item) => {
-      if (!item) return '';
-      if (typeof item === 'string') return item;
-      if (typeof item.content === 'string') return item.content;
-      if (Array.isArray(item.content)) {
-        return item.content
-          .map((c) => (typeof c === 'string' ? c : c?.text || ''))
-          .join('\n');
-      }
-      return item.text || '';
-    })
-    .map((t) => normalizeForMatch(t))
-    .filter((t) => t.length >= 2);
-
-  if (targetTexts.length === 0) return rawHistory;
-
-  const blocks = rawHistory.split(/\n{2,}/);
-  const keptBlocks = [];
-  let removedCount = 0;
-
-  for (const block of blocks) {
-    const normBlock = normalizeForMatch(block);
-    const blockMatched = targetTexts.some((target) =>
-      normBlock.includes(target)
-    );
-
-    if (blockMatched) {
-      const lines = block.split('\n');
-      const keptLines = lines.filter((line) => {
-        const normLine = normalizeForMatch(line);
-        if (!normLine) return true;
-        const hit = targetTexts.some(
-          (target) => normLine.includes(target) || target.includes(normLine)
-        );
-        if (hit) {
-          removedCount += 1;
-          return false;
-        }
-        return true;
-      });
-
-      if (keptLines.length > 0) {
-        keptBlocks.push(keptLines.join('\n'));
-      }
-    } else {
-      keptBlocks.push(block);
-    }
-  }
-
-  if (removedCount > 0) {
-    console.log(`[memory] 已从常驻历史记忆中过滤 ${removedCount} 条已删内容`);
-  }
-
-  return keptBlocks.join('\n\n').trim();
-}
-
 function buildRelationshipToneBlock() {
   return [
     '【三、你们目前的关系与相处基调】',
@@ -1420,15 +1350,11 @@ function buildRelationshipToneBlock() {
   ].join('\n');
 }
 
-function buildEffectiveHistoryBlock(deletedMemories = []) {
-  const effectiveHistory = filterDeletedHistory(
-    recentInlineHistory,
-    deletedMemories
-  );
-  if (!effectiveHistory) return '';
+function buildEffectiveHistoryBlock() {
+  if (!recentInlineHistory) return '';
   return [
     '以下是近期衔接的历史聊天记录片段（更早记录可通过 [[搜历史: 关键词或日期]] 调取）：',
-    effectiveHistory,
+    recentInlineHistory,
   ].join('\n\n');
 }
 
@@ -1712,13 +1638,19 @@ function buildCachedAnthropicPayload(
   if (coreProfile) staticParts.push(`【核心档案】\n${coreProfile}`);
   if (relationshipTone) staticParts.push(relationshipTone);
   if (staticRules) staticParts.push(staticRules);
-  if (loveQuotes) staticParts.push(`【心动语录】\n${loveQuotes}`);
 
   if (staticParts.length > 0) {
     systemBlocks.push({
       type: 'text',
       text: staticParts.join('\n\n'),
       cache_control: EPHEMERAL_CACHE,
+    });
+  }
+
+  if (loveQuotes) {
+    systemBlocks.push({
+      type: 'text',
+      text: `【心动语录】\n${loveQuotes}`,
     });
   }
 
@@ -2365,7 +2297,7 @@ app.post('/api/memory-notes', async (req, res) => {
 });
 
 app.post('/api/chat', async (req, res) => {
-  const { messages, model, system, maxTokens, deletedMemories } = req.body || {};
+  const { messages, model, system, maxTokens } = req.body || {};
 
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ error: 'messages 必须是非空数组' });
@@ -2378,7 +2310,7 @@ app.post('/api/chat', async (req, res) => {
       : 800;
   const systemPrompt =
     typeof system === 'string' && system.trim() ? system.trim() : '';
-  const historyBlock = buildEffectiveHistoryBlock(deletedMemories);
+  const historyBlock = buildEffectiveHistoryBlock();
   const composedSystem = [historyBlock, systemPrompt]
     .filter(Boolean)
     .join('\n\n');
