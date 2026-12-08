@@ -2387,12 +2387,14 @@ app.post('/api/chat', async (req, res) => {
       if (searchReqs.length > 0 && searchRound < 2) {
         isSearchOnlyRound = true;
         const searchSummary = executeBackendSearchRequests(searchReqs);
+        const safeAssistantTurn =
+          stripControlTokens(roundRawOutput) || '好的，我先翻一下之前的记录。';
         currentMessages = [
           ...currentMessages,
-          { role: 'assistant', content: roundRawOutput },
+          { role: 'assistant', content: safeAssistantTurn },
           {
             role: 'user',
-            content: `${searchSummary}\n\n（以上是刚检索到的真实记录，请直接据此自然、完整地回答一次，不要再输出 [[搜...]] 指令，也不要重复表达同一件事。）`,
+            content: `这是系统为你调取的记录：\n${searchSummary}\n\n请直接结合这些记录自然、完整地回答我刚才的问题，不要再输出任何方括号检索指令。`,
           },
         ];
         continue;
