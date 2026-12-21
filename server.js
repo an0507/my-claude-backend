@@ -10,6 +10,8 @@ app.use(express.json({ limit: '20mb' }));
 
 // 常驻历史聊天记录截断上限（字符数），控制在缓存安全线内以减少重复写入开销
 const MAX_INLINE_HISTORY_CHARS = 2000;
+// 同步到 GitHub 的聊天记录条数上限（避免整包过大导致同步失败）
+const MAX_GITHUB_SYNC_MESSAGES = 1000;
 
 // 聊天记录与上传图片持久化目录（发图不丢记录）
 const DATA_DIR = path.join(__dirname, 'data');
@@ -99,14 +101,15 @@ async function syncFileToGitHub(
     currentSha = fileData.sha || '';
   }
 
+  const serializedText = String(contentText || '');
+  const byteSize = Buffer.byteLength(serializedText, 'utf8');
+
   const putResp = await fetch(apiUrl, {
     method: 'PUT',
     headers,
     body: JSON.stringify({
       message: commitMessage,
-      content: Buffer.from(String(contentText || ''), 'utf8').toString(
-        'base64'
-      ),
+      content: Buffer.from(serializedText, 'utf8').toString('base64'),
       branch: GITHUB_BRANCH,
       ...(currentSha ? { sha: currentSha } : {}),
     }),
@@ -114,10 +117,14 @@ async function syncFileToGitHub(
 
   if (!putResp.ok) {
     const errBody = await putResp.text();
-    throw new Error(`GitHub 同步失败 ${putResp.status}: ${errBody}`);
+    throw new Error(
+      `GitHub 同步失败 ${putResp.status} (${byteSize} bytes): ${errBody}`
+    );
   }
 
-  console.log(`[github-sync] 已自动同步 ${filePathInRepo} 到 ${GITHUB_REPO}`);
+  console.log(
+    `[github-sync] 已自动同步 ${filePathInRepo} 到 ${GITHUB_REPO} (${byteSize} bytes)`
+  );
   return { synced: true };
 }
 
@@ -166,7 +173,13 @@ function readPersistedChatHistory() {
 
 function scheduleChatHistoryGitHubSync(payload) {
   if (!GITHUB_TOKEN || !GITHUB_REPO) return;
-  pendingChatHistoryPayload = payload;
+  const trimmedMessages = Array.isArray(payload?.messages)
+    ? payload.messages.slice(-MAX_GITHUB_SYNC_MESSAGES)
+    : [];
+  pendingChatHistoryPayload = {
+    messages: trimmedMessages,
+    updatedAt: payload?.updatedAt || Date.now(),
+  };
   if (chatHistorySyncTimer) clearTimeout(chatHistorySyncTimer);
   chatHistorySyncTimer = setTimeout(async () => {
     const snapshot = pendingChatHistoryPayload;
@@ -176,13 +189,13 @@ function scheduleChatHistoryGitHubSync(payload) {
       await syncFileToGitHub(
         GITHUB_CHAT_HISTORY_FILE,
         JSON.stringify(snapshot, null, 2),
-        'chore: sync chat_history.json'
+        `chore: sync chat_history.json (latest ${snapshot.messages.length})`
       );
       lastChatHistoryGitHubSyncAt = Date.now();
     } catch (err) {
       console.error('[github-sync] 同步聊天记录失败:', err.message);
     }
-  }, 8000);
+  }, 3000);
 }
 
 function writePersistedChatHistory(incomingList = [], { syncGitHub = true } = {}) {
@@ -2119,6 +2132,7 @@ app.get('/health', (req, res) => {
     memoryNotesCount: notes.length,
     dogJournalCount: dogEntries.length,
     persistedChatCount: persistedChat.messages.length,
+    githubSyncChatLimit: MAX_GITHUB_SYNC_MESSAGES,
     chatHistoryGithubSyncedAt: lastChatHistoryGitHubSyncAt,
   });
 });
