@@ -27,6 +27,100 @@ if (!fs.existsSync(CHAT_HISTORY_FILE)) {
 
 app.use('/uploads', express.static(UPLOADS_DIR));
 
+// 自动将仓库文件同步提交到 GitHub 仓库（需在 Render 配置 GITHUB_TOKEN 与 GITHUB_REPO）
+const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
+const GITHUB_REPO = (process.env.GITHUB_REPO || '').trim();
+const GITHUB_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim();
+const GITHUB_QUOTES_FILE = 'love-quotes.txt';
+const GITHUB_MEMORY_NOTES_FILE = 'memory-notes.json';
+const GITHUB_DOG_JOURNAL_FILE = 'dog-journal.json';
+const GITHUB_CHAT_HISTORY_FILE = 'data/chat_history.json';
+
+let lastChatHistoryGitHubSyncAt = 0;
+let chatHistorySyncTimer = null;
+let pendingChatHistoryPayload = null;
+
+function encodeRepoPath(filePathInRepo = '') {
+  return String(filePathInRepo)
+    .split('/')
+    .filter(Boolean)
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+}
+
+async function fetchFileFromGitHub(filePathInRepo) {
+  if (!GITHUB_TOKEN || !GITHUB_REPO) return null;
+  const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${encodeRepoPath(
+    filePathInRepo
+  )}?ref=${encodeURIComponent(GITHUB_BRANCH)}`;
+  const headers = {
+    Authorization: `Bearer ${GITHUB_TOKEN}`,
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'my-claude-backend',
+  };
+  const resp = await fetch(apiUrl, { headers });
+  if (!resp.ok) return null;
+  const data = await resp.json();
+  if (!data?.content) return null;
+  return Buffer.from(String(data.content).replace(/\n/g, ''), 'base64').toString(
+    'utf8'
+  );
+}
+
+async function syncFileToGitHub(
+  filePathInRepo,
+  contentText,
+  commitMessage = 'chore: sync data file'
+) {
+  if (!GITHUB_TOKEN || !GITHUB_REPO) {
+    console.warn(
+      '[github-sync] 未配置 GITHUB_TOKEN 或 GITHUB_REPO，仅写入本地临时文件'
+    );
+    return { synced: false };
+  }
+
+  const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${encodeRepoPath(
+    filePathInRepo
+  )}`;
+  const headers = {
+    Authorization: `Bearer ${GITHUB_TOKEN}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'my-claude-backend',
+  };
+
+  let currentSha = '';
+  const getResp = await fetch(
+    `${apiUrl}?ref=${encodeURIComponent(GITHUB_BRANCH)}`,
+    { headers }
+  );
+  if (getResp.ok) {
+    const fileData = await getResp.json();
+    currentSha = fileData.sha || '';
+  }
+
+  const putResp = await fetch(apiUrl, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      message: commitMessage,
+      content: Buffer.from(String(contentText || ''), 'utf8').toString(
+        'base64'
+      ),
+      branch: GITHUB_BRANCH,
+      ...(currentSha ? { sha: currentSha } : {}),
+    }),
+  });
+
+  if (!putResp.ok) {
+    const errBody = await putResp.text();
+    throw new Error(`GitHub 同步失败 ${putResp.status}: ${errBody}`);
+  }
+
+  console.log(`[github-sync] 已自动同步 ${filePathInRepo} 到 ${GITHUB_REPO}`);
+  return { synced: true };
+}
+
 function normalizeStoredChatMessages(incomingList = []) {
   const safeList = Array.isArray(incomingList) ? incomingList : [];
   return safeList.map((msg) => {
@@ -70,7 +164,28 @@ function readPersistedChatHistory() {
   }
 }
 
-function writePersistedChatHistory(incomingList = []) {
+function scheduleChatHistoryGitHubSync(payload) {
+  if (!GITHUB_TOKEN || !GITHUB_REPO) return;
+  pendingChatHistoryPayload = payload;
+  if (chatHistorySyncTimer) clearTimeout(chatHistorySyncTimer);
+  chatHistorySyncTimer = setTimeout(async () => {
+    const snapshot = pendingChatHistoryPayload;
+    pendingChatHistoryPayload = null;
+    if (!snapshot) return;
+    try {
+      await syncFileToGitHub(
+        GITHUB_CHAT_HISTORY_FILE,
+        JSON.stringify(snapshot, null, 2),
+        'chore: sync chat_history.json'
+      );
+      lastChatHistoryGitHubSyncAt = Date.now();
+    } catch (err) {
+      console.error('[github-sync] 同步聊天记录失败:', err.message);
+    }
+  }, 8000);
+}
+
+function writePersistedChatHistory(incomingList = [], { syncGitHub = true } = {}) {
   const normalized = normalizeStoredChatMessages(incomingList);
   const payload = {
     messages: normalized,
@@ -81,7 +196,42 @@ function writePersistedChatHistory(incomingList = []) {
     JSON.stringify(payload, null, 2),
     'utf8'
   );
+  if (syncGitHub) {
+    scheduleChatHistoryGitHubSync(payload);
+  }
   return payload;
+}
+
+async function restoreChatHistoryFromGitHubIfNeeded() {
+  if (!GITHUB_TOKEN || !GITHUB_REPO) return;
+  const local = readPersistedChatHistory();
+  try {
+    const remoteRaw = await fetchFileFromGitHub(GITHUB_CHAT_HISTORY_FILE);
+    if (!remoteRaw) return;
+    const remoteParsed = JSON.parse(remoteRaw);
+    const remoteMessages = normalizeStoredChatMessages(remoteParsed?.messages);
+    const remoteUpdatedAt = Number(remoteParsed?.updatedAt) || 0;
+
+    if (
+      remoteMessages.length > 0 &&
+      (local.messages.length === 0 || remoteUpdatedAt > local.updatedAt)
+    ) {
+      fs.writeFileSync(
+        CHAT_HISTORY_FILE,
+        JSON.stringify(
+          { messages: remoteMessages, updatedAt: remoteUpdatedAt || Date.now() },
+          null,
+          2
+        ),
+        'utf8'
+      );
+      console.log(
+        `[chat-history] 已从 GitHub 恢复 ${remoteMessages.length} 条聊天记录`
+      );
+    }
+  } catch (err) {
+    console.warn('[chat-history] 启动恢复跳过:', err.message);
+  }
 }
 
 // 1. 读取固定核心档案（core-profile.txt），放入 system 最前面（变动最少）
@@ -120,68 +270,6 @@ function ensureLoveQuotesFile() {
   const initial = '【安安心动语录】\n\n【顾青心动语录】\n';
   fs.writeFileSync(LOVE_QUOTES_PATH, initial, 'utf8');
   return initial;
-}
-
-// 自动将仓库文件同步提交到 GitHub 仓库（需在 Render 配置 GITHUB_TOKEN 与 GITHUB_REPO）
-const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
-const GITHUB_REPO = (process.env.GITHUB_REPO || '').trim();
-const GITHUB_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim();
-const GITHUB_QUOTES_FILE = 'love-quotes.txt';
-const GITHUB_MEMORY_NOTES_FILE = 'memory-notes.json';
-const GITHUB_DOG_JOURNAL_FILE = 'dog-journal.json';
-
-async function syncFileToGitHub(
-  filePathInRepo,
-  contentText,
-  commitMessage = 'chore: sync data file'
-) {
-  if (!GITHUB_TOKEN || !GITHUB_REPO) {
-    console.warn(
-      '[github-sync] 未配置 GITHUB_TOKEN 或 GITHUB_REPO，仅写入本地临时文件'
-    );
-    return { synced: false };
-  }
-
-  const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${encodeURIComponent(
-    filePathInRepo
-  )}`;
-  const headers = {
-    Authorization: `Bearer ${GITHUB_TOKEN}`,
-    Accept: 'application/vnd.github+json',
-    'Content-Type': 'application/json',
-    'User-Agent': 'my-claude-backend',
-  };
-
-  let currentSha = '';
-  const getResp = await fetch(
-    `${apiUrl}?ref=${encodeURIComponent(GITHUB_BRANCH)}`,
-    { headers }
-  );
-  if (getResp.ok) {
-    const fileData = await getResp.json();
-    currentSha = fileData.sha || '';
-  }
-
-  const putResp = await fetch(apiUrl, {
-    method: 'PUT',
-    headers,
-    body: JSON.stringify({
-      message: commitMessage,
-      content: Buffer.from(String(contentText || ''), 'utf8').toString(
-        'base64'
-      ),
-      branch: GITHUB_BRANCH,
-      ...(currentSha ? { sha: currentSha } : {}),
-    }),
-  });
-
-  if (!putResp.ok) {
-    const errBody = await putResp.text();
-    throw new Error(`GitHub 同步失败 ${putResp.status}: ${errBody}`);
-  }
-
-  console.log(`[github-sync] 已自动同步 ${filePathInRepo} 到 ${GITHUB_REPO}`);
-  return { synced: true };
 }
 
 async function syncLoveQuotesToGitHub(
@@ -1995,7 +2083,7 @@ app.get('/api/chat-history', (_req, res) => {
 app.post('/api/chat-history', (req, res) => {
   try {
     const incoming = Array.isArray(req.body?.messages) ? req.body.messages : [];
-    const saved = writePersistedChatHistory(incoming);
+    const saved = writePersistedChatHistory(incoming, { syncGitHub: true });
     return res.status(200).json({
       ok: true,
       count: saved.messages.length,
@@ -2031,6 +2119,7 @@ app.get('/health', (req, res) => {
     memoryNotesCount: notes.length,
     dogJournalCount: dogEntries.length,
     persistedChatCount: persistedChat.messages.length,
+    chatHistoryGithubSyncedAt: lastChatHistoryGitHubSyncAt,
   });
 });
 
@@ -2429,6 +2518,7 @@ app.post('/api/chat', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`服务器已启动，端口 ${PORT}`);
+  await restoreChatHistoryFromGitHubIfNeeded();
 });
