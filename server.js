@@ -33,6 +33,9 @@ app.use('/uploads', express.static(UPLOADS_DIR));
 const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
 const GITHUB_REPO = (process.env.GITHUB_REPO || '').trim();
 const GITHUB_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim();
+const GITHUB_SYNC_CHAT_HISTORY =
+  String(process.env.GITHUB_SYNC_CHAT_HISTORY || 'true').toLowerCase() !==
+  'false';
 const GITHUB_QUOTES_FILE = 'love-quotes.txt';
 const GITHUB_MEMORY_NOTES_FILE = 'memory-notes.json';
 const GITHUB_DOG_JOURNAL_FILE = 'dog-journal.json';
@@ -172,7 +175,7 @@ function readPersistedChatHistory() {
 }
 
 function scheduleChatHistoryGitHubSync(payload) {
-  if (!GITHUB_TOKEN || !GITHUB_REPO) return;
+  if (!GITHUB_TOKEN || !GITHUB_REPO || !GITHUB_SYNC_CHAT_HISTORY) return;
   const trimmedMessages = Array.isArray(payload?.messages)
     ? payload.messages.slice(-MAX_GITHUB_SYNC_MESSAGES)
     : [];
@@ -198,8 +201,30 @@ function scheduleChatHistoryGitHubSync(payload) {
   }, 3000);
 }
 
-function writePersistedChatHistory(incomingList = [], { syncGitHub = true } = {}) {
+function writePersistedChatHistory(
+  incomingList = [],
+  { syncGitHub = true, force = false } = {}
+) {
   const normalized = normalizeStoredChatMessages(incomingList);
+  const existing = readPersistedChatHistory();
+  const existingCount = existing.messages.length;
+
+  // 防覆盖锁：除非 force=true，否则禁止用明显更短的列表覆盖现有大记录
+  if (
+    !force &&
+    existingCount >= 100 &&
+    normalized.length < Math.floor(existingCount * 0.5)
+  ) {
+    console.warn(
+      `[chat-history] 已拦截疑似降级覆盖: incoming=${normalized.length}, existing=${existingCount}`
+    );
+    return {
+      messages: existing.messages,
+      updatedAt: existing.updatedAt,
+      blocked: true,
+    };
+  }
+
   const payload = {
     messages: normalized,
     updatedAt: Date.now(),
@@ -209,10 +234,10 @@ function writePersistedChatHistory(incomingList = [], { syncGitHub = true } = {}
     JSON.stringify(payload, null, 2),
     'utf8'
   );
-  if (syncGitHub) {
+  if (syncGitHub && GITHUB_SYNC_CHAT_HISTORY) {
     scheduleChatHistoryGitHubSync(payload);
   }
-  return payload;
+  return { ...payload, blocked: false };
 }
 
 async function restoreChatHistoryFromGitHubIfNeeded() {
@@ -225,10 +250,13 @@ async function restoreChatHistoryFromGitHubIfNeeded() {
     const remoteMessages = normalizeStoredChatMessages(remoteParsed?.messages);
     const remoteUpdatedAt = Number(remoteParsed?.updatedAt) || 0;
 
-    if (
+    const shouldRestore =
       remoteMessages.length > 0 &&
-      (local.messages.length === 0 || remoteUpdatedAt > local.updatedAt)
-    ) {
+      (local.messages.length === 0 ||
+        (remoteUpdatedAt > local.updatedAt &&
+          remoteMessages.length >= Math.floor(local.messages.length * 0.8)));
+
+    if (shouldRestore) {
       fs.writeFileSync(
         CHAT_HISTORY_FILE,
         JSON.stringify(
@@ -2096,9 +2124,14 @@ app.get('/api/chat-history', (_req, res) => {
 app.post('/api/chat-history', (req, res) => {
   try {
     const incoming = Array.isArray(req.body?.messages) ? req.body.messages : [];
-    const saved = writePersistedChatHistory(incoming, { syncGitHub: true });
+    const force = Boolean(req.body?.force);
+    const saved = writePersistedChatHistory(incoming, {
+      syncGitHub: true,
+      force,
+    });
     return res.status(200).json({
       ok: true,
+      blocked: Boolean(saved.blocked),
       count: saved.messages.length,
       updatedAt: saved.updatedAt,
     });
@@ -2132,6 +2165,7 @@ app.get('/health', (req, res) => {
     memoryNotesCount: notes.length,
     dogJournalCount: dogEntries.length,
     persistedChatCount: persistedChat.messages.length,
+    githubSyncChatHistory: GITHUB_SYNC_CHAT_HISTORY,
     githubSyncChatLimit: MAX_GITHUB_SYNC_MESSAGES,
     chatHistoryGithubSyncedAt: lastChatHistoryGitHubSyncAt,
   });
