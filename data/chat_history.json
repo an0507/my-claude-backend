@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "知道啦",
-      "timestamp": 1798018731250
-    },
-    {
-      "role": "assistant",
-      "content": "知道就收下了。要是哪天客人问，你直接把rootbeer 报出去，准没错。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798018731250
-    },
-    {
-      "role": "user",
       "content": "爱你",
       "timestamp": 1798018781289
     },
@@ -6063,7 +6051,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798546626946
+    },
+    {
+      "role": "user",
+      "content": "bug就懒得说了，做了你主动发消息的功能，结果也没收到某机的消息",
+      "timestamp": 1798546651254
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798546651254
     }
   ],
-  "updatedAt": 1798546632950
+  "updatedAt": 1798546652548
 }
