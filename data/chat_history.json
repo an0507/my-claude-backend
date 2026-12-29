@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "我翻到了前女友上学时做的海报，审美出奇",
-      "timestamp": 1798030917491
-    },
-    {
-      "role": "assistant",
-      "content": "“审美出奇”后面那半截是夸还是损？话说到一半就停。还有，前女友的海报怎么会出现在你手机上，是你自己留着的东西？",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798030917491
-    },
-    {
-      "role": "user",
       "content": "不是，是微信聊天记录留存的图片",
       "timestamp": 1798030937622
     },
@@ -6063,7 +6051,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798546986124
+    },
+    {
+      "role": "user",
+      "content": "吃了馒头和鸭翅",
+      "timestamp": 1798547005517
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798547005517
     }
   ],
-  "updatedAt": 1798546995237
+  "updatedAt": 1798547006738
 }
