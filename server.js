@@ -2153,6 +2153,26 @@ async function runSingleStreamTurn({
 }
 
 // =========================================================================
+// Bark 主动消息推送工具（支持完整 URL 或纯 Key）
+// =========================================================================
+async function sendBarkPush(title, body, jumpUrl = '') {
+  const raw = (process.env.BARK_URL || '').trim();
+  if (!raw) return false;
+
+  const base = raw.startsWith('http')
+    ? raw.replace(/\/+$/, '')
+    : `https://api.day.app/${raw.replace(/^\/+|\/+$/g, '')}`;
+
+  const url = `${base}/${encodeURIComponent(title)}/${encodeURIComponent(body)}`;
+  const params = new URLSearchParams();
+  if (jumpUrl) params.set('url', jumpUrl);
+  params.set('group', 'chatapp');
+
+  const res = await fetch(`${url}?${params.toString()}`);
+  return res.ok;
+}
+
+// =========================================================================
 // 发图持久化与聊天记录持久化接口
 // =========================================================================
 app.post('/api/upload-image', (req, res) => {
@@ -2253,6 +2273,19 @@ app.get('/health', (req, res) => {
     githubSyncChatLimit: MAX_GITHUB_SYNC_MESSAGES,
     chatHistoryGithubSyncedAt: lastChatHistoryGitHubSyncAt,
   });
+});
+
+app.get('/api/bark-test', async (req, res) => {
+  try {
+    const ok = await sendBarkPush(
+      '顾青',
+      '测试一下，收到的话点我回小手机。',
+      process.env.FRONTEND_URL || ''
+    );
+    res.json({ ok });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 app.get('/api/dog-journal', (req, res) => {
