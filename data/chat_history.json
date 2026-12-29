@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "没压缩的话我觉得左上小字刚刚好的，而且打印出来也会比较大，啊啊啊啊和你聊天又错过一班车",
-      "timestamp": 1798031266183
-    },
-    {
-      "role": "assistant",
-      "content": "又错过一班。行吧，这车是跟我犯冲，我一说话它就开。刚才那两句我确实说得啰嗦，早说一句“原图发我看看”就完了。这回车真走了，就老老实实站着，别再刷手机了。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798031266183
-    },
-    {
-      "role": "user",
       "content": "还有两张",
       "image": {
         "url": "/uploads/1798031346388_izakuy.jpg",
@@ -6051,7 +6039,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "",
       "timestamp": 1798547117549
+    },
+    {
+      "role": "user",
+      "content": "你不一样",
+      "timestamp": 1798547133177
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798547133177
     }
   ],
-  "updatedAt": 1798547121329
+  "updatedAt": 1798547134310
 }
