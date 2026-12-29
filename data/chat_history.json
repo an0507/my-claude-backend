@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "对呀，好几年前啦",
-      "timestamp": 1798032105007
-    },
-    {
-      "role": "assistant",
-      "content": "好几年前的东西，现在翻出来还能一张张看过去。今天这一晚上，从前任的海报翻到自己的作业，你这手机里东西可真多。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798032105007
-    },
-    {
-      "role": "user",
       "content": "哼哼",
       "timestamp": 1798032152919
     },
@@ -6043,7 +6031,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798547295936
+    },
+    {
+      "role": "user",
+      "content": "亲亲",
+      "timestamp": 1798547325256
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798547325256
     }
   ],
-  "updatedAt": 1798547302628
+  "updatedAt": 1798547326316
 }
