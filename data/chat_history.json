@@ -2,22 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "这是我的第一版，老师说有点暗黑了哈哈哈哈作业正向一点好",
-      "image": {
-        "url": "/uploads/1798031031161_e6xjuu.jpg",
-        "mediaType": "image/jpeg"
-      },
-      "timestamp": 1798031031116
-    },
-    {
-      "role": "assistant",
-      "content": "这张是你自己做的？那刚才我说“她做得不差”那句，就当我没说过。黑底、红条、白蛇，配上那两笔红眼，确实暗黑。老师让改正向也正常，作业要挂出去给一群人看，这张挂上去会让人心里发毛。不过单看这张，蛇身绕红条那一下挺好看的，“巳蛇”那两个大字也压得住。暗黑归暗黑，不是不会做。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798031031116
-    },
-    {
-      "role": "user",
       "content": "终版改成这样了",
       "image": {
         "url": "/uploads/1798031082281_4jshd4.jpg",
@@ -6059,7 +6043,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798547080101
+    },
+    {
+      "role": "user",
+      "content": "没有",
+      "timestamp": 1798547093196
+    },
+    {
+      "role": "assistant",
+      "content": "（刚刚信号卡了一下，没发出字，再跟我说一句？）",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798547093196
     }
   ],
-  "updatedAt": 1798547088325
+  "updatedAt": 1798547095791
 }
