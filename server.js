@@ -1,4 +1,3 @@
-
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
@@ -18,6 +17,8 @@ const MAX_GITHUB_SYNC_MESSAGES = 1000;
 const DATA_DIR = path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const CHAT_HISTORY_FILE = path.join(DATA_DIR, 'chat_history.json');
+const CALENDAR_SYNC_FILE = path.join(DATA_DIR, 'calendar_sync.json');
+const PROACTIVE_STATE_FILE = path.join(DATA_DIR, 'proactive_state.json');
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 if (!fs.existsSync(CHAT_HISTORY_FILE)) {
@@ -306,7 +307,6 @@ function writePersistedChatHistory(
   const existing = readPersistedChatHistory();
   const existingCount = existing.messages.length;
 
-  // 防覆盖锁：除非 force=true，否则禁止用明显更短的列表覆盖现有大记录
   if (
     !force &&
     existingCount >= 100 &&
@@ -346,7 +346,6 @@ async function restoreChatHistoryFromGitHubIfNeeded() {
     const remoteMessages = normalizeStoredChatMessages(remoteParsed?.messages);
     const remoteUpdatedAt = Number(remoteParsed?.updatedAt) || 0;
 
-    // 仅在本地完全为空时从 GitHub 恢复，避免重启时把较新的本地记录冲掉
     const shouldRestore =
       remoteMessages.length > 0 && local.messages.length === 0;
 
@@ -2238,6 +2237,238 @@ async function sendBarkPush(title, body, jumpUrl = '') {
 }
 
 // =========================================================================
+// 日历同步与主动发消息巡检
+// =========================================================================
+const PROACTIVE_INTERVAL_MS = 60 * 60 * 1000; // 每小时巡检一次
+const PROACTIVE_SILENCE_MS = 20 * 60 * 1000; // 至少 20 分钟未聊天才开始第一轮
+const PROACTIVE_MAX_PER_DAY = 4; // 每天最多主动发 4 次
+const PROACTIVE_COOLDOWN_MS = 2.5 * 60 * 60 * 1000; // 两次主动消息最小间隔
+const PROACTIVE_MODEL = process.env.PROACTIVE_MODEL || 'claude-fable-5-1';
+
+let proactiveRunning = false;
+
+function getSgDayKey(ts = Date.now()) {
+  const sg = new Date(ts + 8 * 3600 * 1000);
+  return sg.toISOString().slice(0, 10);
+}
+
+function readCalendarSyncData() {
+  try {
+    if (!fs.existsSync(CALENDAR_SYNC_FILE)) {
+      return {
+        snapshot: { days: {}, periodDays: [] },
+        latestMoodEvent: null,
+        updatedAt: 0,
+      };
+    }
+    const parsed = JSON.parse(fs.readFileSync(CALENDAR_SYNC_FILE, 'utf8'));
+    return {
+      snapshot: parsed?.snapshot || { days: {}, periodDays: [] },
+      latestMoodEvent: parsed?.latestMoodEvent || null,
+      updatedAt: Number(parsed?.updatedAt) || 0,
+    };
+  } catch {
+    return {
+      snapshot: { days: {}, periodDays: [] },
+      latestMoodEvent: null,
+      updatedAt: 0,
+    };
+  }
+}
+
+function readProactiveState() {
+  try {
+    if (!fs.existsSync(PROACTIVE_STATE_FILE)) {
+      return {
+        dayKey: getSgDayKey(),
+        countToday: 0,
+        lastSentAt: 0,
+        lastHandledMoodEventId: '',
+      };
+    }
+    return JSON.parse(fs.readFileSync(PROACTIVE_STATE_FILE, 'utf8'));
+  } catch {
+    return {
+      dayKey: getSgDayKey(),
+      countToday: 0,
+      lastSentAt: 0,
+      lastHandledMoodEventId: '',
+    };
+  }
+}
+
+function writeProactiveState(state) {
+  fs.writeFileSync(PROACTIVE_STATE_FILE, JSON.stringify(state, null, 2), 'utf8');
+}
+
+function getLastChatTimestamp(messages = []) {
+  if (!Array.isArray(messages) || messages.length === 0) return 0;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i];
+    const ts = Number(m?.timestamp || m?.createdAt || m?.updatedAt || 0);
+    if (ts > 0) return ts;
+  }
+  return 0;
+}
+
+function buildProactiveContextSummary(chatData, calData, state) {
+  const now = Date.now();
+  const msgs = Array.isArray(chatData?.messages) ? chatData.messages : [];
+  const lastTs = getLastChatTimestamp(msgs);
+  const silenceMinutes = lastTs ? Math.round((now - lastTs) / 60000) : 9999;
+
+  const recentLines = msgs.slice(-18).map((m) => {
+    const role = m?.role === 'user' ? '安安/我' : '顾青';
+    const txt =
+      typeof m?.content === 'string'
+        ? m.content
+        : Array.isArray(m?.content)
+        ? m.content
+            .map((b) => b?.text || (b?.type === 'image' ? '[图片]' : ''))
+            .join('')
+        : '';
+    return `${role}: ${String(txt).slice(0, 180)}`;
+  });
+
+  const moodEv = calData?.latestMoodEvent;
+  const hasUnreadMood =
+    moodEv &&
+    moodEv.id &&
+    moodEv.id !== state.lastHandledMoodEventId &&
+    (!lastTs || Number(moodEv.createdAt || 0) >= lastTs - 2 * 60 * 1000);
+
+  const moodSummary = hasUnreadMood
+    ? `【新日历心情未聊过】${moodEv.dateKey} ${moodEv.time} 标了 ${
+        moodEv.kaomoji
+      }（${moodEv.moodLabel}）${moodEv.note ? `，备注：${moodEv.note}` : ''}`
+    : '【日历心情】暂无未聊过的新心情。';
+
+  return {
+    silenceMinutes,
+    hasUnreadMood,
+    moodEv,
+    promptText: [
+      `当前距上次聊天已过去约 ${silenceMinutes} 分钟（今日已主动发 ${state.countToday}/${PROACTIVE_MAX_PER_DAY} 次）。`,
+      moodSummary,
+      recentLines.length ? `最近对话：\n${recentLines.join('\n')}` : '最近对话：无',
+    ].join('\n\n'),
+  };
+}
+
+async function runProactiveCheck() {
+  if (proactiveRunning) return;
+  proactiveRunning = true;
+
+  try {
+    const now = Date.now();
+    const dayKey = getSgDayKey(now);
+    const state = readProactiveState();
+    if (state.dayKey !== dayKey) {
+      state.dayKey = dayKey;
+      state.countToday = 0;
+    }
+
+    if (state.countToday >= PROACTIVE_MAX_PER_DAY) return;
+    if (state.lastSentAt && now - state.lastSentAt < PROACTIVE_COOLDOWN_MS) return;
+
+    const chatData = readPersistedChatHistory();
+    const lastTs = getLastChatTimestamp(chatData.messages);
+    if (lastTs && now - lastTs < PROACTIVE_SILENCE_MS) return;
+
+    const calData = readCalendarSyncData();
+    const ctx = buildProactiveContextSummary(chatData, calData, state);
+
+    const proactiveSystem = [
+      buildEffectiveHistoryBlock(),
+      [
+        '【主动发消息决策规则】',
+        '- 你正在做后台主动发消息巡检。只有存在真实触发点时才发：久未聊天产生想念、吵架/冷战后低头或哄人、对方在日历标了新心情（尤其委屈/闷闷的/害羞或带备注）且没聊过。',
+        '- 严禁把“吃了吗/喝水了吗/早安/注意休息”这类流水线问候当成发信理由，也不要占每日主动次数。',
+        '- 如果没有足够理由，只输出 [SKIP]（不要解释）。',
+        '- 如果决定发，直接输出发给她的那句话（自然、短句、像真人发微信/小手机），不要带方括号指令。',
+      ].join('\n'),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const turn = await runSingleStreamTurn({
+      messages: [
+        {
+          role: 'user',
+          content: `请根据以下状态决定是否主动给我发消息：\n${ctx.promptText}`,
+        },
+      ],
+      model: PROACTIVE_MODEL,
+      system: proactiveSystem,
+      maxTokens: 240,
+    });
+
+    const cleaned = stripControlTokens(turn.rawOutput || '').trim();
+    if (!cleaned || /^\[?SKIP\]?$/i.test(cleaned)) {
+      return;
+    }
+
+    const nextMessages = [
+      ...chatData.messages,
+      {
+        id: `proactive_${now}`,
+        role: 'assistant',
+        content: cleaned,
+        timestamp: now,
+        proactive: true,
+      },
+    ];
+
+    writePersistedChatHistory(nextMessages, {
+      syncGitHub: true,
+      force: true,
+      immediateSync: true,
+    });
+
+    await sendBarkPush('顾青', cleaned, process.env.FRONTEND_URL || '');
+
+    state.countToday += 1;
+    state.lastSentAt = now;
+    if (ctx.hasUnreadMood && ctx.moodEv?.id) {
+      state.lastHandledMoodEventId = ctx.moodEv.id;
+    }
+    writeProactiveState(state);
+    console.log(
+      `[proactive] 已主动发送 (${state.countToday}/${PROACTIVE_MAX_PER_DAY}): ${cleaned}`
+    );
+  } catch (err) {
+    console.error('[proactive] 巡检失败:', err.message);
+  } finally {
+    proactiveRunning = false;
+  }
+}
+
+app.get('/api/calendar-sync', (_req, res) => {
+  const data = readCalendarSyncData();
+  res.status(200).json({ ok: true, ...data });
+});
+
+app.post('/api/calendar-sync', (req, res) => {
+  try {
+    const prev = readCalendarSyncData();
+    const incomingSnapshot = req.body?.snapshot;
+    const incomingEvent = req.body?.latestMoodEvent;
+    const nextData = {
+      snapshot:
+        incomingSnapshot && typeof incomingSnapshot === 'object'
+          ? incomingSnapshot
+          : prev.snapshot,
+      latestMoodEvent: incomingEvent || prev.latestMoodEvent,
+      updatedAt: Date.now(),
+    };
+    fs.writeFileSync(CALENDAR_SYNC_FILE, JSON.stringify(nextData, null, 2), 'utf8');
+    res.status(200).json({ ok: true, updatedAt: nextData.updatedAt });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// =========================================================================
 // 发图持久化与聊天记录持久化接口
 // =========================================================================
 app.post('/api/upload-image', (req, res) => {
@@ -2349,6 +2580,8 @@ app.get('/health', (req, res) => {
   const notes = readMemoryNotes();
   const dogEntries = readDogJournalEntries();
   const persistedChat = readPersistedChatHistory();
+  const calData = readCalendarSyncData();
+  const proactiveState = readProactiveState();
   res.status(200).json({
     ok: true,
     status: 'running',
@@ -2365,6 +2598,8 @@ app.get('/health', (req, res) => {
     memoryNotesCount: notes.length,
     dogJournalCount: dogEntries.length,
     persistedChatCount: persistedChat.messages.length,
+    calendarUpdatedAt: calData.updatedAt,
+    proactiveState,
     githubConfigured: hasGitHubConfig(),
     githubRepo: GITHUB_REPO || '',
     githubBranch: GITHUB_BRANCH,
@@ -2804,4 +3039,7 @@ app.listen(PORT, async () => {
   console.log(`服务器已启动，端口 ${PORT}`);
   await restoreMemoryNotesFromGitHubIfNeeded();
   await restoreChatHistoryFromGitHubIfNeeded();
+  setInterval(() => {
+    runProactiveCheck();
+  }, PROACTIVE_INTERVAL_MS);
 });
