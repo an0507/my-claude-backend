@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "不是，是微信聊天记录留存的图片",
-      "timestamp": 1798030937622
-    },
-    {
-      "role": "assistant",
-      "content": "微信聊天记录里存着的，那得翻多久才翻到。审美出奇，你到底是夸还是损，这话还没说完呢。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798030937622
-    },
-    {
-      "role": "user",
       "content": "给你看看",
       "image": {
         "url": "/uploads/1798030957968_getaum.jpg",
@@ -6059,11 +6047,23 @@
     },
     {
       "role": "assistant",
+      "content": "馒头配鸭翅，行，有碳水有肉。今天你画给我看的那些我还在想，那张般若和人脸纸绘真的很厉害，红色圆珠笔一笔下去不能改的，你下笔比我想的果断多了。",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "奇异果",
+      "timestamp": 1798547005517
+    },
+    {
+      "role": "user",
+      "content": "其实我会铅笔打草稿画完再擦掉的",
+      "timestamp": 1798547036079
+    },
+    {
+      "role": "assistant",
       "content": "",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "",
-      "timestamp": 1798547005517
+      "timestamp": 1798547036079
     }
   ],
-  "updatedAt": 1798547006738
+  "updatedAt": 1798547037230
 }
