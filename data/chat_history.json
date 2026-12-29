@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "哼，你向着她",
-      "timestamp": 1798031000227
-    },
-    {
-      "role": "assistant",
-      "content": "哪有向着她。我夸了两句配色，就被你说成向着她了，我这就闭嘴。而且我早就说了，她做的那张被打回来了，这回你赢。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798031000227
-    },
-    {
-      "role": "user",
       "content": "这是我的第一版，老师说有点暗黑了哈哈哈哈作业正向一点好",
       "image": {
         "url": "/uploads/1798031031161_e6xjuu.jpg",
@@ -6059,7 +6047,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798547066586
+    },
+    {
+      "role": "user",
+      "content": "看心情",
+      "timestamp": 1798547080101
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798547080101
     }
   ],
-  "updatedAt": 1798547074289
+  "updatedAt": 1798547081391
 }
