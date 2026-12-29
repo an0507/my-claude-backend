@@ -1,3 +1,4 @@
+
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
@@ -22,7 +23,7 @@ fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 if (!fs.existsSync(CHAT_HISTORY_FILE)) {
   fs.writeFileSync(
     CHAT_HISTORY_FILE,
-    JSON.stringify({ messages: [], updatedAt: 0 }, null, 2),
+    JSON.stringify({ messages: [], updatedAt: 0, githubSyncedAt: 0 }, null, 2),
     'utf8'
   );
 }
@@ -42,9 +43,15 @@ const GITHUB_DOG_JOURNAL_FILE = 'dog-journal.json';
 const GITHUB_CHAT_HISTORY_FILE = 'data/chat_history.json';
 
 let lastChatHistoryGitHubSyncAt = 0;
+let lastChatHistoryGitHubError = '';
 let chatHistorySyncTimer = null;
 let pendingChatHistoryPayload = null;
+let chatHistoryGitHubChain = Promise.resolve();
 let memoryWriteChain = Promise.resolve();
+
+function hasGitHubConfig() {
+  return Boolean(GITHUB_TOKEN && GITHUB_REPO);
+}
 
 function encodeRepoPath(filePathInRepo = '') {
   return String(filePathInRepo)
@@ -55,7 +62,7 @@ function encodeRepoPath(filePathInRepo = '') {
 }
 
 async function fetchFileFromGitHub(filePathInRepo) {
-  if (!GITHUB_TOKEN || !GITHUB_REPO) return null;
+  if (!hasGitHubConfig()) return null;
   const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${encodeRepoPath(
     filePathInRepo
   )}?ref=${encodeURIComponent(GITHUB_BRANCH)}`;
@@ -78,11 +85,11 @@ async function syncFileToGitHub(
   contentText,
   commitMessage = 'chore: sync data file'
 ) {
-  if (!GITHUB_TOKEN || !GITHUB_REPO) {
+  if (!hasGitHubConfig()) {
     console.warn(
       '[github-sync] 未配置 GITHUB_TOKEN 或 GITHUB_REPO，仅写入本地临时文件'
     );
-    return { synced: false };
+    return { synced: false, reason: 'missing_github_config' };
   }
 
   const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${encodeRepoPath(
@@ -103,6 +110,13 @@ async function syncFileToGitHub(
   if (getResp.ok) {
     const fileData = await getResp.json();
     currentSha = fileData.sha || '';
+  } else if (getResp.status === 401 || getResp.status === 403) {
+    const errBody = await getResp.text();
+    const err = new Error(
+      `GitHub 读取 SHA 失败 ${getResp.status}: ${errBody}`
+    );
+    err.statusCode = getResp.status;
+    throw err;
   }
 
   const serializedText = String(contentText || '');
@@ -129,7 +143,7 @@ async function syncFileToGitHub(
   }
 
   console.log(
-    `[github-sync] 已自动同步 ${filePathInRepo} 到 ${GITHUB_REPO} (${byteSize} bytes)`
+    `[github-sync] 已自动同步 ${filePathInRepo} 到 ${GITHUB_REPO}@${GITHUB_BRANCH} (${byteSize} bytes)`
   );
   return { synced: true };
 }
@@ -187,52 +201,106 @@ function normalizeStoredChatMessages(incomingList = []) {
 function readPersistedChatHistory() {
   try {
     if (!fs.existsSync(CHAT_HISTORY_FILE)) {
-      return { messages: [], updatedAt: 0 };
+      return { messages: [], updatedAt: 0, githubSyncedAt: 0 };
     }
     const raw = fs.readFileSync(CHAT_HISTORY_FILE, 'utf8').trim();
-    if (!raw) return { messages: [], updatedAt: 0 };
+    if (!raw) return { messages: [], updatedAt: 0, githubSyncedAt: 0 };
     const parsed = JSON.parse(raw);
     return {
       messages: normalizeStoredChatMessages(parsed?.messages),
       updatedAt: Number(parsed?.updatedAt) || 0,
+      githubSyncedAt: Number(parsed?.githubSyncedAt) || 0,
     };
   } catch (err) {
     console.error('[chat-history] 读取失败:', err.message);
-    return { messages: [], updatedAt: 0 };
+    return { messages: [], updatedAt: 0, githubSyncedAt: 0 };
   }
 }
 
-function scheduleChatHistoryGitHubSync(payload) {
-  if (!GITHUB_TOKEN || !GITHUB_REPO || !GITHUB_SYNC_CHAT_HISTORY) return;
+function persistChatHistoryFile(payload) {
+  fs.writeFileSync(
+    CHAT_HISTORY_FILE,
+    JSON.stringify(payload, null, 2),
+    'utf8'
+  );
+}
+
+function runChatHistoryGitHubSyncNow(payload) {
+  if (!hasGitHubConfig() || !GITHUB_SYNC_CHAT_HISTORY) {
+    return Promise.resolve({ synced: false, reason: 'disabled_or_missing_config' });
+  }
+
   const trimmedMessages = Array.isArray(payload?.messages)
     ? payload.messages.slice(-MAX_GITHUB_SYNC_MESSAGES)
     : [];
-  pendingChatHistoryPayload = {
+  const snapshot = {
     messages: trimmedMessages,
-    updatedAt: payload?.updatedAt || Date.now(),
+    updatedAt: Number(payload?.updatedAt) || Date.now(),
   };
-  if (chatHistorySyncTimer) clearTimeout(chatHistorySyncTimer);
-  chatHistorySyncTimer = setTimeout(async () => {
-    const snapshot = pendingChatHistoryPayload;
-    pendingChatHistoryPayload = null;
-    if (!snapshot) return;
+
+  const task = chatHistoryGitHubChain.then(async () => {
     try {
-      await syncFileToGitHubWithRetry(
+      const res = await syncFileToGitHubWithRetry(
         GITHUB_CHAT_HISTORY_FILE,
         JSON.stringify(snapshot, null, 2),
         `chore: sync chat_history.json (latest ${snapshot.messages.length})`,
         2
       );
-      lastChatHistoryGitHubSyncAt = Date.now();
+      const syncedAt = Date.now();
+      lastChatHistoryGitHubSyncAt = syncedAt;
+      lastChatHistoryGitHubError = '';
+
+      const current = readPersistedChatHistory();
+      persistChatHistoryFile({
+        ...current,
+        githubSyncedAt: syncedAt,
+      });
+
+      return { synced: Boolean(res?.synced), syncedAt };
     } catch (err) {
-      console.error('[github-sync] 同步聊天记录失败:', err.message);
+      const msg = err?.message || '未知 GitHub 同步错误';
+      lastChatHistoryGitHubError = msg;
+      console.error('[github-sync] 同步聊天记录失败:', msg);
+      return { synced: false, error: msg };
     }
-  }, 3000);
+  });
+
+  chatHistoryGitHubChain = task.catch(() => {});
+  return task;
+}
+
+function scheduleChatHistoryGitHubSync(payload, { immediate = false } = {}) {
+  if (!hasGitHubConfig() || !GITHUB_SYNC_CHAT_HISTORY) return;
+  const trimmedMessages = Array.isArray(payload?.messages)
+    ? payload.messages.slice(-MAX_GITHUB_SYNC_MESSAGES)
+    : [];
+  pendingChatHistoryPayload = {
+    messages: trimmedMessages,
+    updatedAt: Number(payload?.updatedAt) || Date.now(),
+  };
+
+  if (chatHistorySyncTimer) {
+    clearTimeout(chatHistorySyncTimer);
+    chatHistorySyncTimer = null;
+  }
+
+  const flush = () => {
+    const snapshot = pendingChatHistoryPayload;
+    pendingChatHistoryPayload = null;
+    if (!snapshot) return;
+    runChatHistoryGitHubSyncNow(snapshot);
+  };
+
+  if (immediate) {
+    flush();
+  } else {
+    chatHistorySyncTimer = setTimeout(flush, 1500);
+  }
 }
 
 function writePersistedChatHistory(
   incomingList = [],
-  { syncGitHub = true, force = false } = {}
+  { syncGitHub = true, force = false, immediateSync = false } = {}
 ) {
   const normalized = normalizeStoredChatMessages(incomingList);
   const existing = readPersistedChatHistory();
@@ -250,6 +318,7 @@ function writePersistedChatHistory(
     return {
       messages: existing.messages,
       updatedAt: existing.updatedAt,
+      githubSyncedAt: existing.githubSyncedAt,
       blocked: true,
     };
   }
@@ -257,20 +326,18 @@ function writePersistedChatHistory(
   const payload = {
     messages: normalized,
     updatedAt: Date.now(),
+    githubSyncedAt: existing.githubSyncedAt || 0,
   };
-  fs.writeFileSync(
-    CHAT_HISTORY_FILE,
-    JSON.stringify(payload, null, 2),
-    'utf8'
-  );
+  persistChatHistoryFile(payload);
+
   if (syncGitHub && GITHUB_SYNC_CHAT_HISTORY) {
-    scheduleChatHistoryGitHubSync(payload);
+    scheduleChatHistoryGitHubSync(payload, { immediate: immediateSync });
   }
   return { ...payload, blocked: false };
 }
 
 async function restoreChatHistoryFromGitHubIfNeeded() {
-  if (!GITHUB_TOKEN || !GITHUB_REPO) return;
+  if (!hasGitHubConfig()) return;
   const local = readPersistedChatHistory();
   try {
     const remoteRaw = await fetchFileFromGitHub(GITHUB_CHAT_HISTORY_FILE);
@@ -279,24 +346,22 @@ async function restoreChatHistoryFromGitHubIfNeeded() {
     const remoteMessages = normalizeStoredChatMessages(remoteParsed?.messages);
     const remoteUpdatedAt = Number(remoteParsed?.updatedAt) || 0;
 
+    // 仅在本地完全为空时从 GitHub 恢复，避免重启时把较新的本地记录冲掉
     const shouldRestore =
-      remoteMessages.length > 0 &&
-      (local.messages.length === 0 ||
-        (remoteUpdatedAt > local.updatedAt &&
-          remoteMessages.length >= Math.floor(local.messages.length * 0.8)));
+      remoteMessages.length > 0 && local.messages.length === 0;
 
     if (shouldRestore) {
-      fs.writeFileSync(
-        CHAT_HISTORY_FILE,
-        JSON.stringify(
-          { messages: remoteMessages, updatedAt: remoteUpdatedAt || Date.now() },
-          null,
-          2
-        ),
-        'utf8'
-      );
+      persistChatHistoryFile({
+        messages: remoteMessages,
+        updatedAt: remoteUpdatedAt || Date.now(),
+        githubSyncedAt: remoteUpdatedAt || 0,
+      });
       console.log(
-        `[chat-history] 已从 GitHub 恢复 ${remoteMessages.length} 条聊天记录`
+        `[chat-history] 本地为空，已从 GitHub 恢复 ${remoteMessages.length} 条聊天记录`
+      );
+    } else if (remoteMessages.length > local.messages.length) {
+      console.log(
+        `[chat-history] 启动跳过覆盖：本地 ${local.messages.length} 条 (updatedAt=${local.updatedAt})，远端 ${remoteMessages.length} 条 (updatedAt=${remoteUpdatedAt})`
       );
     }
   } catch (err) {
@@ -945,7 +1010,7 @@ function writeMemoryNotes(notes = []) {
 }
 
 async function restoreMemoryNotesFromGitHubIfNeeded() {
-  if (!GITHUB_TOKEN || !GITHUB_REPO) return;
+  if (!hasGitHubConfig()) return;
   try {
     const remoteRaw = await fetchFileFromGitHub(GITHUB_MEMORY_NOTES_FILE);
     if (!remoteRaw) return;
@@ -2222,22 +2287,38 @@ app.get('/api/chat-history', (_req, res) => {
     ok: true,
     messages: data.messages,
     updatedAt: data.updatedAt,
+    githubSyncedAt: data.githubSyncedAt,
+    githubConfigured: hasGitHubConfig(),
+    githubBranch: GITHUB_BRANCH,
+    lastGitHubError: lastChatHistoryGitHubError,
   });
 });
 
-app.post('/api/chat-history', (req, res) => {
+app.post('/api/chat-history', async (req, res) => {
   try {
     const incoming = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const force = Boolean(req.body?.force);
+    const waitGitHub = Boolean(req.body?.waitGitHub);
     const saved = writePersistedChatHistory(incoming, {
       syncGitHub: true,
       force,
+      immediateSync: waitGitHub,
     });
+
+    let githubResult = null;
+    if (waitGitHub && !saved.blocked) {
+      githubResult = await runChatHistoryGitHubSyncNow(saved);
+    }
+
     return res.status(200).json({
       ok: true,
       blocked: Boolean(saved.blocked),
       count: saved.messages.length,
       updatedAt: saved.updatedAt,
+      githubConfigured: hasGitHubConfig(),
+      githubSyncEnabled: GITHUB_SYNC_CHAT_HISTORY,
+      githubResult,
+      lastGitHubError: lastChatHistoryGitHubError,
     });
   } catch (err) {
     console.error('[chat-history] 保存失败:', err.message);
@@ -2245,6 +2326,21 @@ app.post('/api/chat-history', (req, res) => {
       .status(500)
       .json({ error: `保存聊天记录失败: ${err.message}` });
   }
+});
+
+app.post('/api/chat-history/sync-now', async (_req, res) => {
+  const current = readPersistedChatHistory();
+  const result = await runChatHistoryGitHubSyncNow(current);
+  return res.status(result?.synced ? 200 : 500).json({
+    ok: Boolean(result?.synced),
+    count: current.messages.length,
+    updatedAt: current.updatedAt,
+    githubConfigured: hasGitHubConfig(),
+    githubRepo: GITHUB_REPO || '',
+    githubBranch: GITHUB_BRANCH,
+    result,
+    lastGitHubError: lastChatHistoryGitHubError,
+  });
 });
 
 app.get('/health', (req, res) => {
@@ -2269,9 +2365,13 @@ app.get('/health', (req, res) => {
     memoryNotesCount: notes.length,
     dogJournalCount: dogEntries.length,
     persistedChatCount: persistedChat.messages.length,
+    githubConfigured: hasGitHubConfig(),
+    githubRepo: GITHUB_REPO || '',
+    githubBranch: GITHUB_BRANCH,
     githubSyncChatHistory: GITHUB_SYNC_CHAT_HISTORY,
     githubSyncChatLimit: MAX_GITHUB_SYNC_MESSAGES,
     chatHistoryGithubSyncedAt: lastChatHistoryGitHubSyncAt,
+    lastChatHistoryGitHubError,
   });
 });
 
