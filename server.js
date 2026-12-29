@@ -44,6 +44,7 @@ const GITHUB_CHAT_HISTORY_FILE = 'data/chat_history.json';
 let lastChatHistoryGitHubSyncAt = 0;
 let chatHistorySyncTimer = null;
 let pendingChatHistoryPayload = null;
+let memoryWriteChain = Promise.resolve();
 
 function encodeRepoPath(filePathInRepo = '') {
   return String(filePathInRepo)
@@ -120,15 +121,42 @@ async function syncFileToGitHub(
 
   if (!putResp.ok) {
     const errBody = await putResp.text();
-    throw new Error(
+    const err = new Error(
       `GitHub 同步失败 ${putResp.status} (${byteSize} bytes): ${errBody}`
     );
+    err.statusCode = putResp.status;
+    throw err;
   }
 
   console.log(
     `[github-sync] 已自动同步 ${filePathInRepo} 到 ${GITHUB_REPO} (${byteSize} bytes)`
   );
   return { synced: true };
+}
+
+async function syncFileToGitHubWithRetry(
+  filePathInRepo,
+  contentText,
+  commitMessage = 'chore: sync data file',
+  maxRetries = 2
+) {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      return await syncFileToGitHub(filePathInRepo, contentText, commitMessage);
+    } catch (err) {
+      lastErr = err;
+      const status = Number(err?.statusCode || 0);
+      const msg = String(err?.message || '');
+      const retryable =
+        [409, 422, 500, 502, 503, 504].includes(status) ||
+        /\b(409|422|500|502|503|504)\b/.test(msg) ||
+        msg.toLowerCase().includes('fetch failed');
+      if (!retryable || attempt === maxRetries) break;
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
 }
 
 function normalizeStoredChatMessages(incomingList = []) {
@@ -189,10 +217,11 @@ function scheduleChatHistoryGitHubSync(payload) {
     pendingChatHistoryPayload = null;
     if (!snapshot) return;
     try {
-      await syncFileToGitHub(
+      await syncFileToGitHubWithRetry(
         GITHUB_CHAT_HISTORY_FILE,
         JSON.stringify(snapshot, null, 2),
-        `chore: sync chat_history.json (latest ${snapshot.messages.length})`
+        `chore: sync chat_history.json (latest ${snapshot.messages.length})`,
+        2
       );
       lastChatHistoryGitHubSyncAt = Date.now();
     } catch (err) {
@@ -317,7 +346,12 @@ async function syncLoveQuotesToGitHub(
   contentText,
   commitMessage = 'chore: update love-quotes.txt'
 ) {
-  return syncFileToGitHub(GITHUB_QUOTES_FILE, contentText, commitMessage);
+  return syncFileToGitHubWithRetry(
+    GITHUB_QUOTES_FILE,
+    contentText,
+    commitMessage,
+    2
+  );
 }
 
 async function syncMemoryNotesToGitHub(
@@ -329,7 +363,18 @@ async function syncMemoryNotesToGitHub(
     null,
     2
   );
-  return syncFileToGitHub(GITHUB_MEMORY_NOTES_FILE, serialized, commitMessage);
+  return syncFileToGitHubWithRetry(
+    GITHUB_MEMORY_NOTES_FILE,
+    serialized,
+    commitMessage,
+    2
+  );
+}
+
+function runMemoryMutation(fn) {
+  const task = memoryWriteChain.then(fn);
+  memoryWriteChain = task.catch(() => {});
+  return task;
 }
 
 // =========================================================================
@@ -372,7 +417,12 @@ async function syncDogJournalToGitHub(
     null,
     2
   );
-  return syncFileToGitHub(GITHUB_DOG_JOURNAL_FILE, serialized, commitMessage);
+  return syncFileToGitHubWithRetry(
+    GITHUB_DOG_JOURNAL_FILE,
+    serialized,
+    commitMessage,
+    2
+  );
 }
 
 function searchDogJournalEntries(queryStr = '', limit = 5) {
@@ -894,6 +944,38 @@ function writeMemoryNotes(notes = []) {
   return safeList;
 }
 
+async function restoreMemoryNotesFromGitHubIfNeeded() {
+  if (!GITHUB_TOKEN || !GITHUB_REPO) return;
+  try {
+    const remoteRaw = await fetchFileFromGitHub(GITHUB_MEMORY_NOTES_FILE);
+    if (!remoteRaw) return;
+    const remoteParsed = JSON.parse(remoteRaw);
+    if (!Array.isArray(remoteParsed) || remoteParsed.length === 0) return;
+
+    const localNotes = readMemoryNotes();
+    const mapById = new Map();
+    for (const n of remoteParsed) {
+      if (n && n.id) mapById.set(n.id, n);
+    }
+    for (const n of localNotes) {
+      if (!n || !n.id) continue;
+      const existing = mapById.get(n.id);
+      if (!existing || (n.updatedAt || 0) >= (existing.updatedAt || 0)) {
+        mapById.set(n.id, n);
+      }
+    }
+    const merged = Array.from(mapById.values());
+    if (merged.length > localNotes.length) {
+      writeMemoryNotes(merged);
+      console.log(
+        `[memory-notes] 已从 GitHub 合并恢复记忆条: ${localNotes.length} -> ${merged.length}`
+      );
+    }
+  } catch (err) {
+    console.warn('[memory-notes] 启动恢复跳过:', err.message);
+  }
+}
+
 function normalizeTags(rawTags) {
   if (Array.isArray(rawTags)) {
     return rawTags
@@ -1144,59 +1226,61 @@ function extractClaudeMemoryActions(rawText = '') {
 
 async function runClaudeMemoryActions(actions = []) {
   if (!Array.isArray(actions) || actions.length === 0) return [];
-  const logs = [];
-  let changed = false;
+  return runMemoryMutation(async () => {
+    const logs = [];
+    let changed = false;
 
-  for (const item of actions) {
-    if (item.action === 'add') {
-      const res = addMemoryNote({
-        date: item.date,
-        tags: item.tags,
-        content: item.content,
-      });
-      if (res.ok) {
-        changed = true;
-        logs.push(
-          `新增(${res.note.date}) [${(res.note.tags || []).join(',')}]: ${
-            res.note.content
-          }`
+    for (const item of actions) {
+      if (item.action === 'add') {
+        const res = addMemoryNote({
+          date: item.date,
+          tags: item.tags,
+          content: item.content,
+        });
+        if (res.ok) {
+          changed = true;
+          logs.push(
+            `新增(${res.note.date}) [${(res.note.tags || []).join(',')}]: ${
+              res.note.content
+            }`
+          );
+        }
+      } else if (item.action === 'edit') {
+        const res = editMemoryNote({
+          target: item.target,
+          newContent: item.newContent,
+          newTags: item.newTags,
+        });
+        if (res.ok) {
+          changed = true;
+          logs.push(`修改: "${item.target}" => "${res.note.content}"`);
+        } else {
+          console.warn(`[memory-notes] 修改跳过: ${res.error}`);
+        }
+      } else if (item.action === 'delete') {
+        const res = deleteMemoryNote({ target: item.target });
+        if (res.ok) {
+          changed = true;
+          logs.push(`删除: "${item.removed.content}"`);
+        } else {
+          console.warn(`[memory-notes] 删除跳过: ${res.error}`);
+        }
+      }
+    }
+
+    if (changed && logs.length > 0) {
+      console.log('[memory-notes] 克劳德已更新记忆条:', logs.join(' | '));
+      try {
+        await syncMemoryNotesToGitHub(
+          readMemoryNotes(),
+          'chore: claude update memory-notes.json'
         );
-      }
-    } else if (item.action === 'edit') {
-      const res = editMemoryNote({
-        target: item.target,
-        newContent: item.newContent,
-        newTags: item.newTags,
-      });
-      if (res.ok) {
-        changed = true;
-        logs.push(`修改: "${item.target}" => "${res.note.content}"`);
-      } else {
-        console.warn(`[memory-notes] 修改跳过: ${res.error}`);
-      }
-    } else if (item.action === 'delete') {
-      const res = deleteMemoryNote({ target: item.target });
-      if (res.ok) {
-        changed = true;
-        logs.push(`删除: "${item.removed.content}"`);
-      } else {
-        console.warn(`[memory-notes] 删除跳过: ${res.error}`);
+      } catch (ghErr) {
+        console.error('[github-sync] 同步记忆条最终失败:', ghErr.message);
       }
     }
-  }
-
-  if (changed && logs.length > 0) {
-    console.log('[memory-notes] 克劳德已更新记忆条:', logs.join(' | '));
-    try {
-      await syncMemoryNotesToGitHub(
-        readMemoryNotes(),
-        'chore: claude update memory-notes.json'
-      );
-    } catch (ghErr) {
-      console.error('[github-sync] 同步记忆条报错:', ghErr.message);
-    }
-  }
-  return logs;
+    return logs;
+  });
 }
 
 function stripControlTokens(rawText = '') {
@@ -2380,63 +2464,80 @@ app.post('/api/memory-notes', async (req, res) => {
       return res.status(200).json({ ok: true, notes: matched });
     }
 
-    if (action === 'edit') {
-      const result = editMemoryNote({
-        id,
-        target: target || content,
-        newContent: newContent || content,
-        newTags,
-        newDate,
+    return await runMemoryMutation(async () => {
+      if (action === 'edit') {
+        const result = editMemoryNote({
+          id,
+          target: target || content,
+          newContent: newContent || content,
+          newTags,
+          newDate,
+        });
+        if (!result.ok) {
+          return res.status(400).json({ error: result.error });
+        }
+        let githubSynced = false;
+        try {
+          const syncRes = await syncMemoryNotesToGitHub(
+            result.notes,
+            'chore: edit memory-notes.json'
+          );
+          githubSynced = Boolean(syncRes?.synced);
+        } catch (ghErr) {
+          console.error('[github-sync] 同步记忆条报错:', ghErr.message);
+        }
+        return res.status(200).json({
+          ok: true,
+          githubSynced,
+          note: result.note,
+          notes: result.notes,
+        });
+      }
+
+      if (action === 'delete') {
+        const result = deleteMemoryNote({ id, target: target || content });
+        if (!result.ok) {
+          return res.status(400).json({ error: result.error });
+        }
+        let githubSynced = false;
+        try {
+          const syncRes = await syncMemoryNotesToGitHub(
+            result.notes,
+            'chore: delete memory-notes.json'
+          );
+          githubSynced = Boolean(syncRes?.synced);
+        } catch (ghErr) {
+          console.error('[github-sync] 同步记忆条报错:', ghErr.message);
+        }
+        return res.status(200).json({
+          ok: true,
+          githubSynced,
+          removed: result.removed,
+          notes: result.notes,
+        });
+      }
+
+      const result = addMemoryNote({ date, tags, content });
+      if (!result.ok) {
+        return res.status(400).json({ error: result.error });
+      }
+      let githubSynced = false;
+      try {
+        const syncRes = await syncMemoryNotesToGitHub(
+          result.notes,
+          'chore: add memory-notes.json'
+        );
+        githubSynced = Boolean(syncRes?.synced);
+      } catch (ghErr) {
+        console.error('[github-sync] 同步记忆条报错:', ghErr.message);
+      }
+      return res.status(200).json({
+        ok: true,
+        githubSynced,
+        note: result.note,
+        notes: result.notes,
       });
-      if (!result.ok) {
-        return res.status(400).json({ error: result.error });
-      }
-      try {
-        await syncMemoryNotesToGitHub(
-          result.notes,
-          'chore: edit memory-notes.json'
-        );
-      } catch (ghErr) {
-        console.error('[github-sync] 同步记忆条报错:', ghErr.message);
-      }
-      return res
-        .status(200)
-        .json({ ok: true, note: result.note, notes: result.notes });
-    }
-
-    if (action === 'delete') {
-      const result = deleteMemoryNote({ id, target: target || content });
-      if (!result.ok) {
-        return res.status(400).json({ error: result.error });
-      }
-      try {
-        await syncMemoryNotesToGitHub(
-          result.notes,
-          'chore: delete memory-notes.json'
-        );
-      } catch (ghErr) {
-        console.error('[github-sync] 同步记忆条报错:', ghErr.message);
-      }
-      return res
-        .status(200)
-        .json({ ok: true, removed: result.removed, notes: result.notes });
-    }
-
-    const result = addMemoryNote({ date, tags, content });
-    if (!result.ok) {
-      return res.status(400).json({ error: result.error });
-    }
-    try {
-      await syncMemoryNotesToGitHub(
-        result.notes,
-        'chore: add memory-notes.json'
-      );
-    } catch (ghErr) {
-      console.error('[github-sync] 同步记忆条报错:', ghErr.message);
-    }
-    return res
-      .status(200)
-      .json({ ok: true, note: result.note, notes: result.notes });
+    });
   } catch (err) {
     return res.status(500).json({ error: `操作记忆条失败: ${err.message}` });
   }
@@ -2568,5 +2669,6 @@ app.post('/api/chat', async (req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, async () => {
   console.log(`服务器已启动，端口 ${PORT}`);
+  await restoreMemoryNotesFromGitHubIfNeeded();
   await restoreChatHistoryFromGitHubIfNeeded();
 });
