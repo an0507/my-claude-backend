@@ -2,22 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "还有两张",
-      "image": {
-        "url": "/uploads/1798031346388_izakuy.jpg",
-        "mediaType": "image/jpeg"
-      },
-      "timestamp": 1798031346340
-    },
-    {
-      "role": "assistant",
-      "content": "龙年这张看着就是成品水准。红底压得住，龙的鳞片从红过渡到青，加上云纹和远处的小亭子，层次分得开，整张不散。“龙行龘龘 欣欣家国”那行字排得规矩，比蛇那张的小字松快多了。右下角还签了名字，孙晓菲三个字写得还挺端正。你说“还有两张”，另一张呢。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798031346340
-    },
-    {
-      "role": "user",
       "content": "在这里",
       "image": {
         "url": "/uploads/1798032014697_v7veai.jpg",
@@ -6051,7 +6035,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798547133177
+    },
+    {
+      "role": "user",
+      "content": "那你要多想我一点",
+      "timestamp": 1798547169623
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798547169623
     }
   ],
-  "updatedAt": 1798547139707
+  "updatedAt": 1798547182487
 }
