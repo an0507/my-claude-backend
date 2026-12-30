@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "知道啦，还要洗澡呢，不想洗头发",
-      "timestamp": 1798121017437
-    },
-    {
-      "role": "assistant",
-      "content": "不想洗头发，那就把头发扎起来，洗的时候只洗身子。姨妈第一天，洗头还能拖一天，明天再洗也行。\n\n只是别拖到太晚，拖过头就该洗了。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798121017437
-    },
-    {
-      "role": "user",
       "content": "那明天再洗？不过昨天就没洗",
       "timestamp": 1798121058585
     },
@@ -6151,7 +6139,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798627781643
+    },
+    {
+      "id": "user_1798627869539",
+      "role": "user",
+      "content": "就是不会读kosong，有没有音标呀，小狗不明白",
+      "timestamp": 1798627869539
+    },
+    {
+      "id": "assistant_1798627869539",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798627869539
     }
   ],
-  "updatedAt": 1798627831664
+  "updatedAt": 1798627882356
 }
