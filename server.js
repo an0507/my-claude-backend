@@ -2400,7 +2400,7 @@ async function runProactiveCheck() {
       ],
       model: PROACTIVE_MODEL,
       system: proactiveSystem,
-      maxTokens: 240,
+      maxTokens: 1000,
     });
 
     const cleaned = stripControlTokens(turn.rawOutput || '').trim();
