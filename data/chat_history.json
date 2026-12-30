@@ -1,16 +1,6 @@
 {
   "messages": [
     {
-      "role": "user",
-      "content": "都快下车了",
-      "timestamp": 1798032960543
-    },
-    {
-      "role": "user",
-      "content": "洗好澡澡躺下啦",
-      "timestamp": 1798034988202
-    },
-    {
       "role": "assistant",
       "content": "躺下了，这一天算是收住了。从早上被你骂笨蛋，到下午哭哭啼啼，晚上又翻了一堆旧画，最后上车、下车、洗澡，现在终于躺平了。今天说得挺重的那些话，现在想起来还沉甸甸地压着。不过也不坏，至少把憋着的那层纸捅破了。",
       "modelLabel": "Opus 4.6（稳）",
@@ -6043,7 +6033,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798599421234
+    },
+    {
+      "role": "user",
+      "content": "因为我以为你没有给我发呀。不过那条截断了，然后我让他把那个最大的token数量改成了1000，原本好像是240还是多少，我觉得太少了吧，他说改成400我觉得还是太少了。",
+      "timestamp": 1798599462964
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798599462964
     }
   ],
-  "updatedAt": 1798599445769
+  "updatedAt": 1798599463737
 }
