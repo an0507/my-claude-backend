@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "对呀",
-      "timestamp": 1798209199649
-    },
-    {
-      "role": "assistant",
-      "content": "那今晚好好睡，昨天被室友吵到十二点半今天又七点就醒，你现在眼睛应该已经在打架了吧",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798209199649
-    },
-    {
-      "role": "user",
       "content": "才没有",
       "timestamp": 1798209218128
     },
@@ -6248,7 +6236,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798640570561
+    },
+    {
+      "id": "user_1798640580768",
+      "role": "user",
+      "content": "咬你",
+      "timestamp": 1798640580768
+    },
+    {
+      "id": "assistant_1798640580768",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798640580768
     }
   ],
-  "updatedAt": 1798640576482
+  "updatedAt": 1798640581875
 }
