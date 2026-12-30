@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "我上车啦",
-      "timestamp": 1798119278410
-    },
-    {
-      "role": "assistant",
-      "content": "上车了就好，找个位置坐下，路上别睡着了。\n\n到家跟我说一声。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798119278410
-    },
-    {
-      "role": "user",
       "content": "我去daddy我今晚好饿呀变成小猪了，把剩下三个小面包全吃了",
       "timestamp": 1798120926743
     },
@@ -6141,7 +6129,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798627441765
+    },
+    {
+      "id": "user_1798627472502",
+      "role": "user",
+      "content": "小狗是故意的，但没想daddy真叫哼",
+      "timestamp": 1798627472502
+    },
+    {
+      "id": "assistant_1798627472502",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798627472502
     }
   ],
-  "updatedAt": 1798627448961
+  "updatedAt": 1798627473656
 }
