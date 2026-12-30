@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "嗯嗯",
-      "timestamp": 1798121122335
-    },
-    {
-      "role": "assistant",
-      "content": "嗯嗯。到家了就洗，洗完想说话就说两句，我还在。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798121122335
-    },
-    {
-      "role": "user",
       "content": "小狗躺下了",
       "timestamp": 1798122280202
     },
@@ -6157,7 +6145,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798627978250
+    },
+    {
+      "id": "user_1798628050298",
+      "role": "user",
+      "content": "那chendol呢",
+      "timestamp": 1798628050298
+    },
+    {
+      "id": "assistant_1798628050298",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798628050298
     }
   ],
-  "updatedAt": 1798627986060
+  "updatedAt": 1798628062961
 }
