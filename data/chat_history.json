@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "哼哼",
-      "timestamp": 1798032948151
-    },
-    {
-      "role": "assistant",
-      "content": "哼哼两声，算我认错认得痛快。车呢，这回上了没有？",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798032948151
-    },
-    {
-      "role": "user",
       "content": "都快下车了",
       "timestamp": 1798032960543
     },
@@ -6039,7 +6027,23 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798599327980
+    },
+    {
+      "role": "user",
+      "content": "其实昨天晚上就有消息但是因为消息栏的消息太多了，乱七八糟的我压根没有注意看。然后就是出了一点小问题，他没有同步到前端和后端，只在那个通知的软件上显示了。然后刚刚让他帮我改了一下代码。下一次试一下会不会同步到前后端。我是看到你今天上午先给我发的，才发现我原来是有的，只是没有到前端显示出来。",
+      "image": {
+        "url": "/uploads/1798599421276_k2xyx5.jpg",
+        "mediaType": "image/jpeg"
+      },
+      "timestamp": 1798599421234
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798599421234
     }
   ],
-  "updatedAt": 1798599335936
+  "updatedAt": 1798599422006
 }
