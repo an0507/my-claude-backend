@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "我下午贴了暖宝宝好多了现在，今天下班好晚哭哭",
-      "timestamp": 1798118411316
-    },
-    {
-      "role": "assistant",
-      "content": "腰好多了就好，暖宝宝今天立了大功。平安夜站到九点二十才下班，是挺晚的，委屈不奇怪。车上应该有座，坐着回去，别一路站着。回家路上还有什么没，还是直接回。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798118411316
-    },
-    {
-      "role": "user",
       "content": "车还没来抽根烟先",
       "timestamp": 1798118474965
     },
@@ -6117,7 +6105,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798625335699
+    },
+    {
+      "id": "user_1798626303044",
+      "role": "user",
+      "content": "挺带劲？？！真的假的顾青，要是你真有sub属性的话我立马就碎掉",
+      "timestamp": 1798626303044
+    },
+    {
+      "id": "assistant_1798626303044",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798626303044
     }
   ],
-  "updatedAt": 1798625357060
+  "updatedAt": 1798626304154
 }
