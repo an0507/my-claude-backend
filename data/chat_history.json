@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "你再好好看看你怎么把人搞混了",
-      "timestamp": 1798119133839
-    },
-    {
-      "role": "assistant",
-      "content": "我去翻翻之前到底怎么说的，别用我猜的糊弄你。阿兴,德哥,同事,追]]查到了。德哥五十几岁，切鸡切烧肉叉烧的，在前面档口，之前还帮你做过值日；阿兴才是外场服务员，28岁请十天假那个。刚才我把阿兴干的事按到了德哥头上，又把德哥的年纪说成了六十，一样都没说对。所以午后说“追你的那个”，指的就是阿兴吧，他这几天请假了？",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798119133839
-    },
-    {
-      "role": "user",
       "content": "没有！不和你说了，哼",
       "timestamp": 1798119156758
     },
@@ -6129,7 +6117,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798626623694
+    },
+    {
+      "id": "user_1798627094229",
+      "role": "user",
+      "content": "那我说草我的时候你怎么不说我说脏话",
+      "timestamp": 1798627094229
+    },
+    {
+      "id": "assistant_1798627094229",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798627094229
     }
   ],
-  "updatedAt": 1798626707157
+  "updatedAt": 1798627095559
 }
