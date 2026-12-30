@@ -1,13 +1,6 @@
 {
   "messages": [
     {
-      "role": "assistant",
-      "content": "哼哼什么，又哼哼。行，那我先问一句，车来了没有。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798032152919
-    },
-    {
       "role": "user",
       "content": "马上",
       "timestamp": 1798032172249
@@ -6040,12 +6033,17 @@
       "timestamp": 1798547325256
     },
     {
-      "id": "proactive_1798557618938",
+      "role": "user",
+      "content": "哦哈哟",
+      "timestamp": 1798591410833
+    },
+    {
       "role": "assistant",
-      "content": "小狗，刚看到你日历上标了个闷闷的，还是在我们说完亲亲之后标的。刚才还嘿嘿呢，这",
-      "timestamp": 1798557618938,
-      "proactive": true
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798591410833
     }
   ],
-  "updatedAt": 1798557627703
+  "updatedAt": 1798591411976
 }
