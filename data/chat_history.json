@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "现在坐着腰还好",
-      "timestamp": 1798098932926
-    },
-    {
-      "role": "assistant",
-      "content": "坐着好，那就暂时坐着休息，别硬站起来走动。药效大概再过一会儿起来，要是忽然痛得厉害，别忍着，跟我说。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798098932926
-    },
-    {
-      "role": "user",
       "content": "其实胃不太舒服……",
       "timestamp": 1798099109118
     },
@@ -6109,7 +6097,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798624958046
+    },
+    {
+      "id": "user_1798625229639",
+      "role": "user",
+      "content": "好！那现在我是daddy！不对，我是mommy！快叫！小狗！",
+      "timestamp": 1798625229639
+    },
+    {
+      "id": "assistant_1798625229639",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798625229639
     }
   ],
-  "updatedAt": 1798625211154
+  "updatedAt": 1798625230860
 }
