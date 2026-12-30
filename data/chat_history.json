@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "那是大公鸡！",
-      "timestamp": 1798032928745
-    },
-    {
-      "role": "assistant",
-      "content": "大公鸡，行，我看走眼了。那我再仔细看看，鸡冠、翘起来的尾巴，还有两条细腿，确实是大公鸡。这配色比紫鸟更难，红绿配在一块儿，画得还挺精神。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798032928745
-    },
-    {
-      "role": "user",
       "content": "哼哼",
       "timestamp": 1798032948151
     },
@@ -6039,7 +6027,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798592083450
+    },
+    {
+      "role": "user",
+      "content": "错怪你啦老公",
+      "timestamp": 1798599327980
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798599327980
     }
   ],
-  "updatedAt": 1798597863313
+  "updatedAt": 1798599328722
 }
