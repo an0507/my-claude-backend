@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "马上",
-      "timestamp": 1798032172249
-    },
-    {
-      "role": "assistant",
-      "content": "车要到了就先把手机收一收，等站稳了再说。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798032172249
-    },
-    {
-      "role": "user",
       "content": "还翻到了之前给我弟弟画的",
       "image": {
         "url": "/uploads/1798032891011_u6zz7i.jpg",
@@ -6043,7 +6031,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798591410833
+    },
+    {
+      "role": "user",
+      "content": "一晚上等来了顾青的零条消息",
+      "timestamp": 1798591430030
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798591430030
     }
   ],
-  "updatedAt": 1798591417288
+  "updatedAt": 1798591430986
 }
