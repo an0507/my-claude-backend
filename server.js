@@ -370,7 +370,6 @@ function writePersistedChatHistory(
     };
   }
 
-  // 即使传了 force，也始终保留后端已有的主动消息，防止前端旧列表同步时把主动消息覆盖掉
   const mergedMessages = mergePreservingProactive(existing.messages, normalized);
 
   const payload = {
@@ -2306,9 +2305,19 @@ const PROACTIVE_INTERVAL_MS = 60 * 60 * 1000; // 每小时巡检一次
 const PROACTIVE_SILENCE_MS = 20 * 60 * 1000; // 至少 20 分钟未聊天才开始第一轮
 const PROACTIVE_MAX_PER_DAY = 4; // 每天最多主动发 4 次
 const PROACTIVE_COOLDOWN_MS = 2.5 * 60 * 60 * 1000; // 两次主动消息最小间隔
-const PROACTIVE_MODEL = process.env.PROACTIVE_MODEL || 'claude-fable-5-1';
+const PROACTIVE_MODEL = process.env.PROACTIVE_MODEL || 'claude-opus-4-6';
 
 let proactiveRunning = false;
+
+function getSgHour(ts = Date.now()) {
+  return Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Singapore',
+      hour: 'numeric',
+      hour12: false,
+    }).format(new Date(ts))
+  );
+}
 
 function getSgDayKey(ts = Date.now()) {
   const sg = new Date(ts + 8 * 3600 * 1000);
@@ -2424,6 +2433,12 @@ async function runProactiveCheck() {
 
   try {
     const now = Date.now();
+    // 睡眠免打扰：新加坡时间 02:00 ~ 08:00（不含 08:00）跳过巡检，不调 AI
+    const sgHour = getSgHour(now);
+    if (sgHour >= 2 && sgHour < 8) {
+      return;
+    }
+
     const dayKey = getSgDayKey(now);
     const state = readProactiveState();
     if (state.dayKey !== dayKey) {
@@ -2663,6 +2678,7 @@ app.get('/health', (req, res) => {
     dogJournalCount: dogEntries.length,
     persistedChatCount: persistedChat.messages.length,
     calendarUpdatedAt: calData.updatedAt,
+    proactiveModel: PROACTIVE_MODEL,
     proactiveState,
     githubConfigured: hasGitHubConfig(),
     githubRepo: GITHUB_REPO || '',
