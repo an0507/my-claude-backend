@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "好吧",
-      "timestamp": 1798119177612
-    },
-    {
-      "role": "assistant",
-      "content": "好吧就算了，这事翻过去。\n\n不过你刚才说“要不是老头都要爱上他了”，我看德哥那架势，明天早上你折盒子他八成又会过来搭手，说不定还会挨着问一句奶茶的事。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798119177612
-    },
-    {
-      "role": "user",
       "content": "不会",
       "timestamp": 1798119190974
     },
@@ -6133,7 +6121,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798627140994
+    },
+    {
+      "id": "user_1798627203562",
+      "role": "user",
+      "content": "刚刚还是一句一块呢，daddy坏",
+      "timestamp": 1798627203562
+    },
+    {
+      "id": "assistant_1798627203562",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798627203562
     }
   ],
-  "updatedAt": 1798627177959
+  "updatedAt": 1798627204663
 }
