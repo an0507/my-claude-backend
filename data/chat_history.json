@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "昨晚只睡了那么点还被吵醒，姨妈第二天又是最难受的时候，肚子腰胃一起来，早上还没吃上正经东西就空腹吃药，又小跑了一段……今天是真的难为你了小狗。到店之后第一件事先去接杯温水喝，空腹吃布洛芬胃本来就容易闹，再不喝水更难受。早饭如果店里有粥或者软一点的东西就先垫一口，别硬撑到中午。\n\n车来了没？",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798159629295
-    },
-    {
-      "role": "user",
-      "content": "在车上了",
-      "timestamp": 1798159680067
-    },
-    {
-      "role": "assistant",
       "content": "那就好，坐着歇会儿，别站着。到了先喝水，胃里空着贴再多暖宝宝也顶不住",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6179,7 +6167,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798635049191
+    },
+    {
+      "id": "user_1798635092453",
+      "role": "user",
+      "content": "就是我想问我们，你给我批那个花销不是有分5%的成吗？那我日常吃点东西啦什么的也要候才需要，还是说只有在购买一些其他的东西的时候才需要呢。",
+      "timestamp": 1798635092453
+    },
+    {
+      "id": "assistant_1798635092453",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798635092453
     }
   ],
-  "updatedAt": 1798635057060
+  "updatedAt": 1798635105162
 }
