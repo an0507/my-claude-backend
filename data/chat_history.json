@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "哼",
-      "timestamp": 1798080867338
-    },
-    {
-      "role": "assistant",
-      "content": "哼得挺响。昨天答应你的那一会儿，今晚补上，你说聊到哪就是哪，我不看表，也不提睡觉。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798080867338
-    },
-    {
-      "role": "user",
       "content": "芥兰猪肉排骨汤",
       "timestamp": 1798089803402
     },
@@ -6085,7 +6073,25 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798617003006
+    },
+    {
+      "id": "user_1798617175296",
+      "role": "user",
+      "content": "好看多啦",
+      "image": {
+        "url": "/uploads/1798617175334_91axss.jpg",
+        "mediaType": "image/jpeg"
+      },
+      "timestamp": 1798617175296
+    },
+    {
+      "id": "assistant_1798617175296",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798617175296
     }
   ],
-  "updatedAt": 1798617018556
+  "updatedAt": 1798617176458
 }
