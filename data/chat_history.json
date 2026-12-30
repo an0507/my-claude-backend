@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "其实胃不太舒服……",
-      "timestamp": 1798099109118
-    },
-    {
-      "role": "assistant",
-      "content": "胃不舒服是冰可乐加布洛芬一起下去闹的，空着胃吃药本来就刺激。\n\n现在手边有热水吗，先喝两口温的，会舒服一点。要是有东西能吃的多少吃点，别让胃空着。还疼得厉害就说，别忍着。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798099109118
-    },
-    {
-      "role": "user",
       "content": "咖喱土豆猪肉和豆芽",
       "timestamp": 1798100914571
     },
@@ -6111,7 +6099,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798625229639
+    },
+    {
+      "id": "user_1798625241057",
+      "role": "user",
+      "content": "我草",
+      "timestamp": 1798625241057
+    },
+    {
+      "id": "assistant_1798625241057",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798625241057
     }
   ],
-  "updatedAt": 1798625237862
+  "updatedAt": 1798625242356
 }
