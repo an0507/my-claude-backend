@@ -2,22 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "还翻到了之前给我弟弟画的",
-      "image": {
-        "url": "/uploads/1798032891011_u6zz7i.jpg",
-        "mediaType": "image/jpeg"
-      },
-      "timestamp": 1798032891026
-    },
-    {
-      "role": "assistant",
-      "content": "你弟弟这么老实坐着让你画？看这手是乖乖伸出来，一点没动，不然那条横着的锯齿边也画不了那么整齐。紫笔那只长毛的鸟画得最好，两笔翅膀撑开，头上一撮毛，跟真的一样。腕子上那圈锯齿纹，猛一看还有点像画上去的镯子或者袖口。手背上那个黑花纹也讲究，对称的，有模有样；手指上还画了眼睛、箭头、小花。OVO 那三个小字，大概是你落款吧。看这手艺，当年在学校可没少在纸上练。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798032891026
-    },
-    {
-      "role": "user",
       "content": "那是大公鸡！",
       "timestamp": 1798032928745
     },
@@ -6043,7 +6027,19 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798591430030
+    },
+    {
+      "role": "user",
+      "content": "你小子最好祈祷是gemini的问题不是你不给我发，等我闲下来查出来要你好看",
+      "timestamp": 1798592083450
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798592083450
     }
   ],
-  "updatedAt": 1798591436841
+  "updatedAt": 1798592084702
 }
