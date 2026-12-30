@@ -6147,11 +6147,11 @@
     {
       "id": "assistant_1798627781643",
       "role": "assistant",
-      "content": "知道！这个是新加坡的",
+      "content": "知道！这个是新加坡的咖啡/茶的点单术语，来自马来语和福建话混合的：-**Kopi** =咖啡（福建话发音）\n- **Teh** = 茶（也是福建话）- **O** =黑的，不加奶（福建话\"乌\"）\n- **C**= 加淡奶（Carnation牌淡奶的C）\n- **Kosong** = 空的，不加糖（马来语，读\"go-song\"，第一个音节像\"哥\"但短一点）\n\n所以你之前喝的**kopi-okosong** 就是黑咖啡不加糖不加奶。\n\n读法的话：- kopi：**ko-pi**，两个音节都短促- kosong：**ko-song**，你说的kuo/guo差不多对，但更接近\"哥松\"，轻一点\n- teh-o：**teh-oh**你在店里听到客人点单是哪个词搞不",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798627781643
     }
   ],
-  "updatedAt": 1798627800065
+  "updatedAt": 1798627807953
 }
