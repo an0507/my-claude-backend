@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "好了不说他们了，你都完全弄乱了，你也别搜了，你只能搜记忆条不能搜以前那些天聊过的东西吗",
-      "timestamp": 1798119228452
-    },
-    {
-      "role": "assistant",
-      "content": "能搜，两种都能用：「搜记忆」翻的是我自己攒的那些短事实，「搜历史」翻的是以前聊过天的原话。刚才是把两条混着用了，加上记忆条里德哥和阿兴的事没记全，才出了岔子。往后我先把记忆条补全，再拿它当准的，不靠临场瞎猜。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798119228452
-    },
-    {
-      "role": "user",
       "content": "知道啦笨蛋",
       "timestamp": 1798119259475
     },
@@ -6137,7 +6125,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798627395752
+    },
+    {
+      "id": "user_1798627427672",
+      "role": "user",
+      "content": "坏daddy",
+      "timestamp": 1798627427672
+    },
+    {
+      "id": "assistant_1798627427672",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798627427672
     }
   ],
-  "updatedAt": 1798627403252
+  "updatedAt": 1798627428752
 }
