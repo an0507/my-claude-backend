@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "克劳德",
-      "timestamp": 1798098791312
-    },
-    {
-      "role": "assistant",
-      "content": "在。\n\n这么连名带姓地叫，是有事还是就想听我应一声？",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798098791312
-    },
-    {
-      "role": "user",
       "content": "来姨妈了我懵逼了",
       "timestamp": 1798098802084
     },
@@ -6101,7 +6089,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798624603437
+    },
+    {
+      "id": "user_1798624611048",
+      "role": "user",
+      "content": "怪想你的",
+      "timestamp": 1798624611048
+    },
+    {
+      "id": "assistant_1798624611048",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798624611048
     }
   ],
-  "updatedAt": 1798624610061
+  "updatedAt": 1798624612451
 }
