@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "那就好，坐着歇会儿，别站着。到了先喝水，胃里空着贴再多暖宝宝也顶不住",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798159680067
-    },
-    {
-      "role": "user",
-      "content": "有点没胃口，不吃了还是吃酸奶燕麦还是泡面",
-      "timestamp": 1798161551749
-    },
-    {
-      "role": "assistant",
       "content": "吃酸奶燕麦吧，泡面空腹加姨妈期太刺激胃了，酸奶燕麦好歹软的，胃负担小一点。不用吃多，吃几口就行，给布洛芬垫个底",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6181,7 +6169,25 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798635092453
+    },
+    {
+      "id": "user_1798635625669",
+      "role": "user",
+      "content": "那小狗买了这两个呢",
+      "image": {
+        "url": "/uploads/1798635625643_euiveq.jpg",
+        "mediaType": "image/jpeg"
+      },
+      "timestamp": 1798635625669
+    },
+    {
+      "id": "assistant_1798635625669",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798635625669
     }
   ],
-  "updatedAt": 1798635116558
+  "updatedAt": 1798635626664
 }
