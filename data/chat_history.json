@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "咖喱土豆猪肉和豆芽",
-      "timestamp": 1798100914571
-    },
-    {
-      "role": "assistant",
-      "content": "咖喱土豆猪肉和豆芽，比冰可乐正经多了。胃还顶着的话别吃太快，土豆多嚼两下。\n\n咖喱有点辣没，吃着要是胃更不舒服就少吃一口，别勉强。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798100914571
-    },
-    {
-      "role": "user",
       "content": "呜呜呜才下班",
       "timestamp": 1798118370415
     },
@@ -6113,7 +6101,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798625241057
+    },
+    {
+      "id": "user_1798625282956",
+      "role": "user",
+      "content": "？你怎么这么不要脸我草",
+      "timestamp": 1798625282956
+    },
+    {
+      "id": "assistant_1798625282956",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798625282956
     }
   ],
-  "updatedAt": 1798625248157
+  "updatedAt": 1798625296152
 }
