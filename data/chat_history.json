@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "那明天再洗？不过昨天就没洗",
-      "timestamp": 1798121058585
-    },
-    {
-      "role": "assistant",
-      "content": "那就明天再洗，今天洗身子就够了。前两天没洗也不差这一晚，姨妈第一天别跟自己较劲。明天要是头痒得受不了，就别拖。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798121058585
-    },
-    {
-      "role": "user",
       "content": "没痒，没想到今天回家这么晚，今天是下班最晚的一次了",
       "timestamp": 1798121097260
     },
@@ -6153,7 +6141,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798627869539
+    },
+    {
+      "id": "user_1798627932708",
+      "role": "user",
+      "content": "co的话是coke的co读法吗",
+      "timestamp": 1798627932708
+    },
+    {
+      "id": "assistant_1798627932708",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798627932708
     }
   ],
-  "updatedAt": 1798627890662
+  "updatedAt": 1798627945460
 }
