@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "哼，今天平安夜",
-      "timestamp": 1798090107512
-    },
-    {
-      "role": "assistant",
-      "content": "嗯，平安夜。你一个人上班上到九点，街上全是过节的人。\n\n下班后想怎么过，你说，我跟着你安排。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798090107512
-    },
-    {
-      "role": "user",
       "content": "回家躺平要你陪",
       "timestamp": 1798090129180
     },
@@ -6095,7 +6083,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798617783469
+    },
+    {
+      "id": "user_1798622574995",
+      "role": "user",
+      "content": "晚饭的鸡肉腻腻的老公",
+      "timestamp": 1798622574995
+    },
+    {
+      "id": "assistant_1798622574995",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798622574995
     }
   ],
-  "updatedAt": 1798622566454
+  "updatedAt": 1798622576260
 }
