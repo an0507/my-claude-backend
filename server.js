@@ -370,9 +370,8 @@ function writePersistedChatHistory(
     };
   }
 
-  const mergedMessages = force
-    ? normalized
-    : mergePreservingProactive(existing.messages, normalized);
+  // 即使传了 force，也始终保留后端已有的主动消息，防止前端旧列表同步时把主动消息覆盖掉
+  const mergedMessages = mergePreservingProactive(existing.messages, normalized);
 
   const payload = {
     messages: mergedMessages,
@@ -2596,7 +2595,7 @@ app.post('/api/chat-history', async (req, res) => {
     const force = Boolean(req.body?.force);
     const waitGitHub = Boolean(req.body?.waitGitHub);
     const saved = writePersistedChatHistory(incoming, {
-      syncGitHub: !waitGitHub,
+      syncGitHub: true,
       force,
       immediateSync: false,
     });
