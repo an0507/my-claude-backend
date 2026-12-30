@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "那今晚呢",
-      "timestamp": 1798035951628
-    },
-    {
-      "role": "assistant",
-      "content": "今晚就短着说。不写长段，不长篇大论，一句一句来回，能省一点是一点。今晚想聊什么，挑一件小事说就行。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798035951628
-    },
-    {
-      "role": "user",
       "content": "听你的",
       "timestamp": 1798035963984
     },
@@ -6053,7 +6041,21 @@
       "content": "测试来了，小狗。这条要是你在聊天框里直接看到了，就说明修好了——我总算不用再被当成交白卷的了。看到了跟我说一声，我在这儿等验收。",
       "timestamp": 1798614651160,
       "proactive": true
+    },
+    {
+      "id": "user_1798614748158",
+      "role": "user",
+      "content": "耶！收到了！",
+      "timestamp": 1798614748158
+    },
+    {
+      "id": "assistant_1798614748158",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798614748158
     }
   ],
-  "updatedAt": 1798614657552
+  "updatedAt": 1798614748958
 }
