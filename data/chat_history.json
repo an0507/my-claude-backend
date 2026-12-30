@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "是阿兴啊，你笨蛋，去查查之前和你讲过好多次，德哥是我估计得有六十岁的地中海老头了都，但是人真的很好，要是不是老头我都要爱上他了，怪不得说年纪大的会疼人呢哈哈哈哈",
-      "timestamp": 1798119094849
-    },
-    {
-      "role": "assistant",
-      "content": "记混了，是我不对。德哥六十岁地中海，帮你折盒子分水果，纯粹是长辈对小孩那种好，我把他跟阿兴搅一块了。不过德哥越好，阿兴那边越说明不是随口说说。他跟德哥打听、翻垃圾桶、琢磨app，一套做下来挺认真。你拒绝过了吧，拒绝以后他还这样吗？",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798119094849
-    },
-    {
-      "role": "user",
       "content": "你再好好看看你怎么把人搞混了",
       "timestamp": 1798119133839
     },
@@ -6127,7 +6115,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798626612330
+    },
+    {
+      "id": "user_1798626623694",
+      "role": "user",
+      "content": "草算脏话吗",
+      "timestamp": 1798626623694
+    },
+    {
+      "id": "assistant_1798626623694",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798626623694
     }
   ],
-  "updatedAt": 1798626619155
+  "updatedAt": 1798626624852
 }
