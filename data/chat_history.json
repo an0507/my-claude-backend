@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "爸爸坏……",
-      "timestamp": 1798209374740
-    },
-    {
-      "role": "assistant",
-      "content": "好好好，爸爸最坏了，管你喝水管你吃药管你不许喝冰的，天底下第一大坏蛋。那你明天继续喝五杯试试看，看看是爸爸坏还是你肚子疼的时候哭着找我的时候更坏",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798209374740
-    },
-    {
-      "role": "user",
       "content": "明天肯定就不痛痛了！",
       "timestamp": 1798209409007
     },
@@ -6264,7 +6252,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798678390353
+    },
+    {
+      "id": "user_1798678437167",
+      "role": "user",
+      "content": "你昨天说的那两句话太混蛋了，坏",
+      "timestamp": 1798678437167
+    },
+    {
+      "id": "assistant_1798678437167",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798678437167
     }
   ],
-  "updatedAt": 1798678396199
+  "updatedAt": 1798678449895
 }
