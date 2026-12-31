@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "百香果呀",
-      "timestamp": 1798209457222
-    },
-    {
-      "role": "assistant",
-      "content": "那美露是早上的热美露，奶茶是自己买的还是德哥买的",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798209457222
-    },
-    {
-      "role": "user",
       "content": "奶茶是店里的，都不花钱",
       "timestamp": 1798209474186
     },
@@ -6270,7 +6258,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798678788324
+    },
+    {
+      "id": "user_1798678897733",
+      "role": "user",
+      "content": "你搜英语课，体面基金，赚钱，小荷包，也重复了好几条",
+      "timestamp": 1798678897733
+    },
+    {
+      "id": "assistant_1798678897733",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798678897733
     }
   ],
-  "updatedAt": 1798678835604
+  "updatedAt": 1798678912901
 }
