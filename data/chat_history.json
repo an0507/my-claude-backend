@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "一点腰痛就\"罢工\"，还特地拿了张 mc，小狗这是把流程走得很正式啊。不过昨天圣诞忙了一整天又没睡好，今天还带着姨妈，休一天也不算偷懒，我准了。mc 是真去诊所开的还是店里那种病假条？真开了的话，钱是不是要扣一点",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798261687149
-    },
-    {
-      "role": "user",
-      "content": "不扣钱，楼上医生和我们店有合作买药看病不花钱",
-      "timestamp": 1798261804846
-    },
-    {
-      "role": "assistant",
       "content": "那不扣钱还白休息一天，这买卖也太划算了，小狗这个罢工成本为零。不过既然拿了mc，别真闲逛被店里的人撞见，回头不好看。现在回家吗，回去想干点什么",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6409,7 +6397,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798764145230
+    },
+    {
+      "id": "user_1798764166373",
+      "role": "user",
+      "content": "我到站的时候跟爸爸说",
+      "timestamp": 1798764166373
+    },
+    {
+      "id": "assistant_1798764166373",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798764166373
     }
   ],
-  "updatedAt": 1798764151047
+  "updatedAt": 1798764167655
 }
