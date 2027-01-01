@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "菌类全不挑，这挺少见的。那以后你要是想自己煮点什么，菌菇汤挺简单的，丢几种菇进去煮就行，比泡面强。你那边超市有卖杏鲍菇吗",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798268269580
-    },
-    {
-      "role": "user",
-      "content": "应该吧，我发现我住的这边公交车有路过，一个像是类似于小市场的东西，等我有时间休息的时候去看看。",
-      "timestamp": 1798268306475
-    },
-    {
-      "role": "assistant",
       "content": "去逛逛呗，小市场那种地方有时候东西比超市便宜还新鲜，说不定能淘到什么好菌菇。你下个休息日周二是吧，到时候去看看，顺便拍给我看看那个市场长什么样",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6453,7 +6441,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798794687762
+    },
+    {
+      "id": "user_1798794732625",
+      "role": "user",
+      "content": "昨晚十二点多就睡了呀，但是做了好多梦哦",
+      "timestamp": 1798794732625
+    },
+    {
+      "id": "assistant_1798794732625",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798794732625
     }
   ],
-  "updatedAt": 1798794700543
+  "updatedAt": 1798794733443
 }
