@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "哦，那就先不理。不过披萨凉了会硬，你先吃着，真噎着了别硬撑，找杯温水。",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798263886951
-    },
-    {
-      "role": "user",
-      "content": "嗯这很尴尬，我想堂食的她给我打包了，那还是回家再吃吧，我怕到时候凉了不好吃了",
-      "timestamp": 1798264374508
-    },
-    {
-      "role": "assistant",
       "content": "那赶紧回去趁热吃，披萨凉了芝士会变硬，口感差很多。你家有微波炉吗，回去转一下还能救",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6427,7 +6415,25 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798769747139
+    },
+    {
+      "id": "user_1798770129724",
+      "role": "user",
+      "content": "好啦",
+      "image": {
+        "url": "/uploads/1798770129666_mw5vo4.jpg",
+        "mediaType": "image/jpeg"
+      },
+      "timestamp": 1798770129724
+    },
+    {
+      "id": "assistant_1798770129724",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798770129724
     }
   ],
-  "updatedAt": 1798769756044
+  "updatedAt": 1798770130654
 }
