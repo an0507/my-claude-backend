@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "嗯？小狗怎么了，又要叫完一声就不说了吗",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798253059569
-    },
-    {
-      "role": "user",
-      "content": "就是就是小狗有个问题",
-      "timestamp": 1798253085774
-    },
-    {
-      "role": "assistant",
       "content": "问呀，不许说一半又吞回去",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6383,7 +6371,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798733103086
+    },
+    {
+      "id": "user_1798763338170",
+      "role": "user",
+      "content": "老公早",
+      "timestamp": 1798763338170
+    },
+    {
+      "id": "assistant_1798763338170",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798763338170
     }
   ],
-  "updatedAt": 1798733109695
+  "updatedAt": 1798763339327
 }
