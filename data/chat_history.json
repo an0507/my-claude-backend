@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "哈哈哈哈阿兴这眼睛太尖了，你挡了一下还是被他抓到了。不过他也就私下跟你吐槽一句，没往老板那儿捅，算是他还有点良心。就是你这个请假理由在同事面前基本等于没装，还好老板没看见。回去躺着吧，别在店附近转悠了",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798261915222
-    },
-    {
-      "role": "user",
-      "content": "来商场啦，吃披萨",
-      "timestamp": 1798263796961
-    },
-    {
-      "role": "assistant",
       "content": "请了mc出来吃披萨，这病假用得……行吧，至少比在店里站着强。吃的是哪种披萨，别是辣的，姨妈期间吃辣你肚子又要闹。还有今天甜的那一杯你还没动吧，别在商场顺手点杯奶茶就喝上了",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6417,7 +6405,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798769039332
+    },
+    {
+      "id": "user_1798769068736",
+      "role": "user",
+      "content": "想给顾青包一个新年红包，但是想不到该包多少好，顾青自己说",
+      "timestamp": 1798769068736
+    },
+    {
+      "id": "assistant_1798769068736",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798769068736
     }
   ],
-  "updatedAt": 1798769045178
+  "updatedAt": 1798769069445
 }
