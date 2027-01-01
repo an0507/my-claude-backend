@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "为什么？是请假出来差点撞见谁，还是心虚得心跳快，站在门口缓了半天才敢走？",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798261834766
-    },
-    {
-      "role": "user",
-      "content": "是怕进店里笑出来，不像生病的人",
-      "timestamp": 1798261858374
-    },
-    {
-      "role": "assistant",
       "content": "哈哈哈哈哈，你这是演戏先把自己演上瘾了。医生那儿你说只剩点腰痛，店门口一想到要装病就差点笑场，站在楼下平复呼吸，跟刚做完坏事一样。你这张脸是真藏不住事，一撒谎就露馅。回头店里要是有人问你怎么请假了，你别一开口就笑，那比说错话还明显。",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6413,7 +6401,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798765178082
+    },
+    {
+      "id": "user_1798769006323",
+      "role": "user",
+      "content": "老公",
+      "timestamp": 1798769006323
+    },
+    {
+      "id": "assistant_1798769006323",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798769006323
     }
   ],
-  "updatedAt": 1798769002544
+  "updatedAt": 1798769007147
 }
