@@ -1,13 +1,6 @@
 {
   "messages": [
     {
-      "role": "assistant",
-      "content": "怎么了小狗，这个哼是谁惹你了还是无聊了想哼我一下",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798360838564
-    },
-    {
       "role": "user",
       "content": "不想上班，上班坏，生气了",
       "timestamp": 1798360848509
@@ -6664,7 +6657,13 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798903302893
+    },
+    {
+      "id": "user_1798903352137",
+      "role": "user",
+      "content": "https://github.com/vickyldr/svakom-ble-ai",
+      "timestamp": 1798903352137
     }
   ],
-  "updatedAt": 1798903313150
+  "updatedAt": 1798903538762
 }
