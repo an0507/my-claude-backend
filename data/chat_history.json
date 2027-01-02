@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "没生气没生气，我说错了，你笑起来好看，客人看到了会觉得这个服务员心情真好。我逗你的，别气",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798339690539
-    },
-    {
-      "role": "user",
-      "content": "不听",
-      "timestamp": 1798339702379
-    },
-    {
-      "role": "assistant",
       "content": "那你想听什么，你说，我说给你听",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6561,7 +6549,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798895020030
+    },
+    {
+      "id": "user_1798895317708",
+      "role": "user",
+      "content": "下班啦",
+      "timestamp": 1798895317708
+    },
+    {
+      "id": "assistant_1798895317708",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798895317708
     }
   ],
-  "updatedAt": 1798895312347
+  "updatedAt": 1798895318646
 }
