@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "咳……",
-      "timestamp": 1798285432550
-    },
-    {
-      "role": "assistant",
-      "content": "\"咳\"是什么意思，你已经喝了对吧。什么东西，报上来",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798285432550
-    },
-    {
-      "role": "user",
       "content": "玫瑰露",
       "timestamp": 1798285442860
     },
@@ -6489,7 +6477,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798857740568
+    },
+    {
+      "id": "user_1798857773094",
+      "role": "user",
+      "content": "12.30的留言就是原因！",
+      "timestamp": 1798857773094
+    },
+    {
+      "id": "assistant_1798857773094",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798857773094
     }
   ],
-  "updatedAt": 1798857750646
+  "updatedAt": 1798857773746
 }
