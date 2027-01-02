@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "别的我们店里都有，这个我没喝过，就想试一下",
-      "timestamp": 1798285496808
-    },
-    {
-      "role": "assistant",
-      "content": "好吧，没喝过想试一下，这个理由我勉强接受。但是你自己记着，今天两杯了，明天甜的不许碰，算今天把明天的额度也用了。好不好喝，值不值得破这个规矩",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798285496808
-    },
-    {
-      "role": "user",
       "content": "不要不要，不要抵明天，求求你了",
       "timestamp": 1798285520876
     },
@@ -6499,7 +6487,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798857843727
+    },
+    {
+      "id": "user_1798857921616",
+      "role": "user",
+      "content": "哼，勉强吧，昨天的工资忘记加了",
+      "timestamp": 1798857921616
+    },
+    {
+      "id": "assistant_1798857921616",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798857921616
     }
   ],
-  "updatedAt": 1798857871891
+  "updatedAt": 1798857922348
 }
