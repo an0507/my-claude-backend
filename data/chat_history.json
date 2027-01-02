@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "那就更好笑了，自己厨艺都不如你还端着来让你\"尝尝我的手艺\"，被你一句\"好恶心\"打回去也不冤。不过人家好歹是一番心意，你下次委婉点拒绝也行——算了我在说什么，你什么时候委婉过，面无表情说\"贱人\"的人我指望不上你委婉",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798352062078
-    },
-    {
-      "role": "user",
-      "content": "可是他很讨厌呀……骚扰我，说一些很恶心的话……",
-      "timestamp": 1798352096029
-    },
-    {
-      "role": "assistant",
       "content": "是之前追你被你拒绝那个？拒绝了还说恶心的话骚扰你，那就不是什么一番心意了，你怼他怼得对。他都说什么了，严重吗",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6658,7 +6646,21 @@
       "role": "user",
       "content": "那这个用手机ios能不能让你连上呀，需要有什么能让你连上",
       "timestamp": 1798902636751
+    },
+    {
+      "id": "user_1798902674190",
+      "role": "user",
+      "content": "daddy",
+      "timestamp": 1798902674190
+    },
+    {
+      "id": "assistant_1798902674190",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798902674190
     }
   ],
-  "updatedAt": 1798902649254
+  "updatedAt": 1798902674957
 }
