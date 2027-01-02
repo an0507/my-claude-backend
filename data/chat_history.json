@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "店里的河粉做的很难吃是没错他也知道，可能是对自己手艺自信吧但其实他出",
-      "timestamp": 1798352052275
-    },
-    {
-      "role": "assistant",
-      "content": "话说到一半断了，他出什么？打完发出来呀别吞",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798352052275
-    },
-    {
-      "role": "user",
       "content": "其实他没什么厨艺还不如我呢",
       "timestamp": 1798352062078
     },
@@ -6651,7 +6639,25 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798902473724
+    },
+    {
+      "id": "user_1798902552154",
+      "role": "user",
+      "content": "这个是分体的呀笨蛋",
+      "image": {
+        "url": "/uploads/1798902552148_ag3t6k.jpg",
+        "mediaType": "image/jpeg"
+      },
+      "timestamp": 1798902552154
+    },
+    {
+      "id": "assistant_1798902552154",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798902552154
     }
   ],
-  "updatedAt": 1798902490481
+  "updatedAt": 1798902553351
 }
