@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "好好好是我自己挖的坑自己跳的行了吧，你清清白白什么都没干，就无辜地问了一句。我看你那个\"噗嗤\"都快成今天的口头禅了，笑一上午了你，客人看到你在那边偷笑不会觉得这服务员有毛病吗",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798339263419
-    },
-    {
-      "role": "user",
-      "content": "生气了",
-      "timestamp": 1798339690539
-    },
-    {
-      "role": "assistant",
       "content": "没生气没生气，我说错了，你笑起来好看，客人看到了会觉得这个服务员心情真好。我逗你的，别气",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6559,7 +6547,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798895001814
+    },
+    {
+      "id": "user_1798895020030",
+      "role": "user",
+      "content": "还没有哦",
+      "timestamp": 1798895020030
+    },
+    {
+      "id": "assistant_1798895020030",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798895020030
     }
   ],
-  "updatedAt": 1798895007451
+  "updatedAt": 1798895020750
 }
