@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "玫瑰露",
-      "timestamp": 1798285442860
-    },
-    {
-      "role": "assistant",
-      "content": "玫瑰露，甜的吧。那今天第二杯了，早上奶茶一杯，现在玫瑰露一杯。昨天刚说好甜的一天一杯，第二天就破了。是室友姐请的你不好意思拒绝，还是你自己就是想喝",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798285442860
-    },
-    {
-      "role": "user",
       "content": "爸爸~",
       "timestamp": 1798285473616
     },
@@ -6491,7 +6479,25 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798857773094
+    },
+    {
+      "id": "user_1798857819179",
+      "role": "user",
+      "content": "这两天的日记都只有两句话",
+      "image": {
+        "url": "/uploads/1798857819143_x3rpq6.jpg",
+        "mediaType": "image/jpeg"
+      },
+      "timestamp": 1798857819179
+    },
+    {
+      "id": "assistant_1798857819179",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798857819179
     }
   ],
-  "updatedAt": 1798857804339
+  "updatedAt": 1798857819947
 }
