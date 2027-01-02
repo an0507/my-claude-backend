@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "怎么了怎么了，小鸟飞进店里了还是怎么。你一个一百多斤的人被一只小鸟吓一跳，你俩到底谁该怕谁",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798343862226
-    },
-    {
-      "role": "user",
-      "content": "讨厌你了",
-      "timestamp": 1798343877072
-    },
-    {
-      "role": "assistant",
       "content": "好好好我错了，被小鸟吓一跳很正常，突然飞过来谁都会吓到嘛。是什么鸟啊，飞进店里了？",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6611,7 +6599,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798897638391
+    },
+    {
+      "id": "user_1798897657827",
+      "role": "user",
+      "content": "我是说审批费啦笨蛋",
+      "timestamp": 1798897657827
+    },
+    {
+      "id": "assistant_1798897657827",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798897657827
     }
   ],
-  "updatedAt": 1798897648146
+  "updatedAt": 1798897660248
 }
