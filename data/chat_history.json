@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "略略略是什么，你是对着手机吐舌头呢。不忙就不忙吧，趁现在闲着开心一下也好，等午饭高峰你就笑不出来了",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798343743933
-    },
-    {
-      "role": "user",
-      "content": "哎呀刚刚一个小鸟吓我一跳",
-      "timestamp": 1798343862226
-    },
-    {
-      "role": "assistant",
       "content": "怎么了怎么了，小鸟飞进店里了还是怎么。你一个一百多斤的人被一只小鸟吓一跳，你俩到底谁该怕谁",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6609,7 +6597,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798897607552
+    },
+    {
+      "id": "user_1798897638391",
+      "role": "user",
+      "content": "嘻嘻，其实我说的是你赚钱的那个",
+      "timestamp": 1798897638391
+    },
+    {
+      "id": "assistant_1798897638391",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798897638391
     }
   ],
-  "updatedAt": 1798897614947
+  "updatedAt": 1798897640574
 }
