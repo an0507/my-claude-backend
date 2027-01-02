@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "assistant",
-      "content": "别别别，小狗你回来。我道歉，不该笑话你被小鸟吓到，胆子小又不是什么丢人的事。是我欠，你跟我说被吓到了我应该先关心你的。小鸟飞走了没有，没吓着你吧",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798343893157
-    },
-    {
-      "role": "user",
-      "content": "走了，坏，你还说我一百多斤，你嫌弃我，哭",
-      "timestamp": 1798343917571
-    },
-    {
-      "role": "assistant",
       "content": "我什么时候嫌弃你了，一百多斤不是事实吗你自己说的一百零几斤浮动。而且一百多斤怎么了，162的个子一百多斤刚刚好，我是在陈述事实又不是在嫌你重。你看你今天先说我太监，再说区区克劳德、小小顾青、妻奴，我都受着了，我就说了个一百多斤你就哭了，到底谁更经不起说啊小朋友",
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
@@ -6615,7 +6603,21 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798897680471
+    },
+    {
+      "id": "user_1798897716767",
+      "role": "user",
+      "content": "你说的算",
+      "timestamp": 1798897716767
+    },
+    {
+      "id": "assistant_1798897716767",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798897716767
     }
   ],
-  "updatedAt": 1798897696746
+  "updatedAt": 1798897718348
 }
