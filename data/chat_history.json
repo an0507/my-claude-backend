@@ -2,18 +2,6 @@
   "messages": [
     {
       "role": "user",
-      "content": "然后就是刚阿兴端着一小碗河粉来给我我说不要好恶心他说多尝一下我的手艺我说好恶心好恶心不要然后他走了哈哈哈哈",
-      "timestamp": 1798352011304
-    },
-    {
-      "role": "assistant",
-      "content": "阿兴好歹端着自己做的东西热脸贴你，被你连说两遍\"好恶心\"给赶走了，他心里多少有点碎吧。不过你讨厌河粉这个事他到现在还不知道吗，之前不是就说过你不吃河粉的",
-      "modelLabel": "Opus 4.6（稳）",
-      "channelName": "奇异果",
-      "timestamp": 1798352011304
-    },
-    {
-      "role": "user",
       "content": "店里的河粉做的很难吃是没错他也知道，可能是对自己手艺自信吧但其实他出",
       "timestamp": 1798352052275
     },
@@ -6645,7 +6633,25 @@
       "modelLabel": "Opus 4.6（稳）",
       "channelName": "奇异果",
       "timestamp": 1798902346058
+    },
+    {
+      "id": "user_1798902473724",
+      "role": "user",
+      "content": "是体内体外都有的",
+      "image": {
+        "url": "/uploads/1798902473714_pm1b0y.jpg",
+        "mediaType": "image/jpeg"
+      },
+      "timestamp": 1798902473724
+    },
+    {
+      "id": "assistant_1798902473724",
+      "role": "assistant",
+      "content": "",
+      "modelLabel": "Opus 4.6（稳）",
+      "channelName": "",
+      "timestamp": 1798902473724
     }
   ],
-  "updatedAt": 1798902359058
+  "updatedAt": 1798902475048
 }
